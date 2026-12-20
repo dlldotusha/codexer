@@ -3,7 +3,7 @@
 Run the packaging script with Python 3.10 or later. Give it a directory of archives, an empty output directory and a numeric version. In this example the archives are in `dist`. Use `dist/assets` if you generated the archives with `ci/dist.py portable`.
 
 ```sh
-python ci/linux_packages.py dist target/packages 67.0.1
+python ci/linux_packages.py dist target/packages 0.0.0
 ```
 
 Each `codexer-linux-<cpu>-musl.tar.gz` archive must contain `codexer` and `LICENSE` at its root. The script checks the ELF architecture and rejects executables that require a dynamic loader. The resulting packages install the files at `/usr/bin/codexer` and `/usr/share/licenses/codexer/LICENSE`. Install a compatible Codex CLI separately.

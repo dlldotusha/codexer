@@ -7,18 +7,20 @@ The [GitHub Actions workflow](../.github/workflows/release.yml) builds, tests an
 | Trigger | Targets |
 | --- | --- |
 | Pull request or push to `main` or `master` | Windows AMD64, Linux AMD64 with musl, macOS ARM64 |
-| Push to `ci/**` or a release tag such as `v67.0.1` | Full build matrix, including BSD |
+| Push to `ci/**` or a release tag such as `v0#abcdef0` | Full build matrix, including BSD |
 | Manual run | Full build matrix with an option to skip BSD. Enabling BSD also builds the experimental OpenBSD RISC-V target. |
 
 ## Versions and licensing
 
-In a CI build, `codexer --version` prints a build ID such as `v67#abcdef0`. The number is the major version, and the seven characters after `#` identify the commit. Packages use a numeric version such as `67.0.1`. The workflow reads it from the tag or, for untagged builds, from `Cargo.toml`. Increment the package version for each new release.
+The release number stays at 0. Each build uses the first seven hex characters of its Git commit. The Git tag, GitHub release title, application and installer share one ID, for example `v0#abcdef0`. Only the hash changes. Encode the hash sign as %23 in download URLs. The workflow rejects tags that do not match the commit.
+
+Cargo and numeric package metadata stay at 0.0.0. These files are distributed via GitHub Releases. Reusing the same numeric version can prevent registry uploads or automatic updates.
 
 Run `codexer --license` to read the AGPLv3 terms. Distribute the corresponding source, build scripts and license with each release. Package manifests point to [public releases of dlldotusha/codexer](https://github.com/dlldotusha/codexer/releases). Keep the filenames in the manifests and verify that the downloads work without signing in.
 
 ## Artifacts
 
-Download `codexer-<version>-<run-number>` from the workflow run. The `assets` directory contains executables and archives. The `packages` directory contains native packages, manifests and [packaging recipes](recipes.md). BSD builds have separate `build-<os>-<cpu>` artifacts. From the root of each extracted artifact, run `sha256sum -c SHA256SUMS` to check the files.
+Download `codexer-v0#<short commit>` from the workflow run. The `assets` directory contains executables and archives. The `packages` directory contains native packages, manifests and [packaging recipes](recipes.md). BSD builds have separate `build-<os>-<cpu>` artifacts. From the root of each extracted artifact, run `sha256sum -c SHA256SUMS` to check the files.
 
 | Platform | Builds |
 | --- | --- |
@@ -31,7 +33,7 @@ Choose a file for your OS and CPU. On Unix, make the downloaded executable runna
 
 - **Installer** — Run `codexer-setup-<target>` to install the bundled application. The installer offers to add its directory to your user `PATH` and asks before replacing an existing executable.
 - **Portable binary** — Run `codexer-<target>` directly or save it as `codexer` (`codexer.exe` on Windows) in a directory on your `PATH`.
-- **Local npm package** — Run `npm install -g --offline ./packages/npm/codexer-0.3.1.tgz` using the version you downloaded. The archive includes binaries for the Node.js platforms built in that run. Installation requires no additional downloads.
+- **Local npm package** — Run `npm install -g --offline ./packages/npm/codexer-0.0.0.tgz` using the version you downloaded. The archive includes binaries for the Node.js platforms built in that run. Installation requires no additional downloads.
 
 Install a compatible Codex CLI separately. Open a new terminal, run `codexer login` or `codexer auth` to add an account, then run `codexer` to open the panel.
 

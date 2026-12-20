@@ -143,7 +143,7 @@ def generate(dist: Path, out: Path, version: str, base_url: str):
     if not builds:
         return
     if not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", version):
-        raise ValueError("Windows packages require a numeric version such as 67.0.1")
+        raise ValueError("Windows packages require a numeric version such as 0.0.0")
     url = urlsplit(base_url)
     if url.scheme != "https" or not url.hostname or re.search(r"[\s?#]", base_url):
         raise ValueError("Use an HTTPS release directory without query or fragment")

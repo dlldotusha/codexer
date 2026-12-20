@@ -39,10 +39,7 @@ pub fn run(args: &[String]) -> Result<()> {
         return Ok(());
     }
     if matches!(args.as_slice(), ["--version" | "-V"]) {
-        println!(
-            "codexer {}",
-            option_env!("CODEXER_BUILD_ID").unwrap_or(env!("CARGO_PKG_VERSION"))
-        );
+        println!("codexer {}", env!("CODEXER_BUILD_ID"));
         return Ok(());
     }
     if args == ["--demo"] {

@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import struct
 import tarfile
+from urllib.parse import quote
 
 import linux_packages
 import recipes
@@ -59,12 +60,15 @@ def matrix(full):
 def version_info(tag, sha):
     if not re.fullmatch(r"[a-f0-9]{7,64}", sha):
         raise ValueError("Expected a hexadecimal revision")
-    if not tag:
-        cargo = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
-        tag = "v" + re.search(r'^version = "([^"]+)"', cargo, re.M)[1]
-    if not re.fullmatch(r"v(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}", tag):
-        raise ValueError("Tag must be vMAJOR.MINOR.PATCH, e.g. v67.0.1")
-    return tag[1:], f"{tag.split('.')[0]}#{sha[:7]}"
+    build = "v0#" + sha[:7]
+    if tag and tag != build:
+        raise ValueError(f"Expected tag {build} for this commit")
+    # Keep package metadata fixed during release 0. Only the revision changes.
+    return "0.0.0", build
+
+
+def release_base(build):
+    return f"https://github.com/{REPO}/releases/download/{quote(build, safe='')}"
 
 
 def add(tar, name, data, executable=False):
@@ -151,12 +155,12 @@ def assemble(root, tag, sha):
         raise ValueError("No matching portable release files")
     packages.mkdir(parents=True, exist_ok=False)
     (root / "LICENSE").write_bytes((ROOT / "LICENSE").read_bytes())
-    base = f"https://github.com/{REPO}/releases/download/v{version}"
+    base = release_base(build)
     for module in (windows_packages, linux_packages, recipes):
         module.generate(dist, packages, version, base)
     npm(dist, packages, version)
     (root / "version.json").write_text(json.dumps({
-        "build": build, "version": version, "revision": sha,
+        "build": build, "version": build, "package_version": version, "revision": sha,
         "assets": sorted(p.name for p in dist.iterdir() if p.is_file()),
     }, indent=2) + "\n", encoding="utf-8")
     # Include the exact project sources, never local profiles or old executables.
@@ -166,11 +170,12 @@ def assemble(root, tag, sha):
                                 (".github/workflows", ["*.yml"])):
         for pattern in patterns:
             sources.extend((ROOT / directory).rglob(pattern))
-    with tarfile.open(root / f"codexer-{version}-source.tar.gz", "w:gz") as tar:
+    with tarfile.open(root / "codexer-source.tar.gz", "w:gz") as tar:
+        add(tar, "codexer/REVISION", (sha + "\n").encode())
         for path in sorted(sources):
             if path.is_symlink() or not path.resolve().is_relative_to(ROOT):
                 raise ValueError(path)
-            add(tar, f"codexer-{version}/" + path.relative_to(ROOT).as_posix(), path.read_bytes())
+            add(tar, "codexer/" + path.relative_to(ROOT).as_posix(), path.read_bytes())
 
 
 def checksums(root):

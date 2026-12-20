@@ -33,7 +33,7 @@ codexer-setup --version              Show the build
 codexer-setup --license              Print the license";
 
 fn version() -> &'static str {
-    option_env!("CODEXER_BUILD_ID").unwrap_or(env!("CARGO_PKG_VERSION"))
+    env!("CODEXER_BUILD_ID")
 }
 
 fn interactive(terminal: &mut DefaultTerminal, dir: PathBuf) -> io::Result<()> {

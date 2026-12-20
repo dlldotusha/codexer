@@ -38,7 +38,7 @@ jobs:
         run: |
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           printf '%s\n' "$VERSION" > bsd-version.txt
-          printf 'v%s#%.7s\n' "${VERSION%%.*}" "$GITHUB_SHA" > bsd-build-id.txt
+          printf 'v0#%.7s\n' "$GITHUB_SHA" > bsd-build-id.txt
       - name: FreeBSD build and pkg
         if: matrix.os == 'freebsd'
         uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1

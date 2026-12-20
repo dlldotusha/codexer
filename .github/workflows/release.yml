@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches: [main, master, 'ci/**']
-    tags: ['v*']
+    tags: ['v0#*']
   workflow_dispatch:
     inputs:
       bsd:
@@ -163,7 +163,7 @@ jobs:
           "$RUNNER_TEMP/smoke/node_modules/.bin/codexer" --version | grep -F "$EXPECTED"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: codexer-${{ needs.plan.outputs.version }}-${{ github.run_number }}
+          name: codexer-${{ needs.plan.outputs.build }}
           path: dist/
           compression-level: 0
           if-no-files-found: error

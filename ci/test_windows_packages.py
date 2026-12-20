@@ -20,7 +20,7 @@ class WindowsPackageTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.dist = Path(temp.name)
         self.out = self.dist / "packages"
-        self.base = "https://github.com/dlldotusha/codexer/releases/download/v67.0.1"
+        self.base = "https://github.com/dlldotusha/codexer/releases/download/v0%23abcdef0"
 
     def stage(self, cpu, machine):
         # Only the DOS and PE signature and architecture fields are read.
@@ -31,11 +31,11 @@ class WindowsPackageTests(unittest.TestCase):
 
     def test_skip_missing_and_reject_mismatch(self):
         (self.dist / "codexer-win7-amd64.exe").write_bytes(b"separate archive")
-        generate(self.dist, self.out, "67.0.1", self.base)
+        generate(self.dist, self.out, "0.0.0", self.base)
         self.assertFalse(self.out.exists())
         self.stage("arm64", 0x8664)
         with self.assertRaisesRegex(ValueError, "arm64"):
-            generate(self.dist, self.out, "67.0.1", self.base)
+            generate(self.dist, self.out, "0.0.0", self.base)
         self.assertFalse(self.out.exists())
 
     def test_all_formats_match(self):
@@ -45,10 +45,10 @@ class WindowsPackageTests(unittest.TestCase):
             "arm64": (0xAA64, "arm64", "arm64"),
         }
         paths = {cpu: self.stage(cpu, machine) for cpu, (machine, _, _) in targets.items()}
-        generate(self.dist, self.out, "67.0.1", self.base)
+        generate(self.dist, self.out, "0.0.0", self.base)
         manifest = next(self.out.rglob("*.installer.yaml")).read_text(encoding="utf-8")
         scoop = json.loads((self.out / "scoop/codexer.json").read_bytes())
-        with ZipFile(self.out / "chocolatey/codexer.67.0.1.nupkg") as package:
+        with ZipFile(self.out / "chocolatey/codexer.0.0.0.nupkg") as package:
             self.assertIsNone(package.testzip())
             for name in ("_rels/.rels", "[Content_Types].xml", "codexer.nuspec"):
                 ElementTree.fromstring(package.read(name))
@@ -67,13 +67,13 @@ class WindowsPackageTests(unittest.TestCase):
 
     def test_single_architecture(self):
         self.stage("arm64", 0xAA64)
-        generate(self.dist, self.out, "67.0.1", self.base)
+        generate(self.dist, self.out, "0.0.0", self.base)
         manifest = json.loads((self.out / "scoop/codexer.json").read_bytes())
         self.assertEqual(list(manifest["architecture"]), ["arm64"])
         with self.assertRaises(ValueError):
-            generate(self.dist, self.out, "67#abcdefg", self.base)
+            generate(self.dist, self.out, "v0#abcdef0", self.base)
         with self.assertRaises(ValueError):
-            generate(self.dist, self.out, "67.0.1", self.base.replace("https:", "http:"))
+            generate(self.dist, self.out, "0.0.0", self.base.replace("https:", "http:"))
 
 
 if __name__ == "__main__":
