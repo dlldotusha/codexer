@@ -3,7 +3,6 @@ mod codex;
 mod core;
 mod daemon;
 mod gateway;
-mod language;
 mod local;
 mod status_relay;
 mod turn_guard;
@@ -16,7 +15,7 @@ fn main() -> std::process::ExitCode {
     match cli::run(&args) {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("codexer: {}", language::display_error(&error.to_string()));
+            eprintln!("codexer: {error}");
             std::process::ExitCode::FAILURE
         }
     }

@@ -1,29 +1,31 @@
-# Пакеты и рецепты для Linux и macOS
+# Linux and macOS packaging recipes
 
-`recipes.generate(dist, out, version, base_url)` берёт из `dist` архивы macOS и статические сборки Linux musl. Для каждого запуска используйте пустой `out` и ссылку на конкретный выпуск. Рецепты из `out/recipes` заработают после загрузки архивов по указанным адресам. Если в теге есть `#`, в ссылке используйте `%23`.
+`recipes.generate(dist, out, version, base_url)` reads macOS archives and static Linux musl builds from `dist`. Use an empty `out` directory and the HTTPS download URL for a specific release. The generated recipes in `out/recipes` fetch the archives by filename, so upload them to the matching URLs before testing. Encode any literal `#` in a URL path as `%23`.
 
-## Локальная упаковка Linux
+## Build Linux packages offline
 
-После генерации рецептов можно собрать пакеты из тех же архивов без сети. В Linux нужны `snap` из snapd, `mksquashfs` из squashfs-tools и `xbps-create` или `xbps-create.static` в PATH.
+After generating the recipes, use the same local archives to build Snap and XBPS packages on Linux. For Snap, put `snap` from snapd and `mksquashfs` from squashfs-tools on `PATH`. For XBPS, provide `xbps-create` or `xbps-create.static`.
+
+This example uses `dist` for the archive directory and `target/packages` for the output directory containing `recipes/linux.json`.
 
 ```sh
 python3 ci/recipes.py dist target/packages --snap --xbps
 ```
 
-Можно оставить один флаг. Перед упаковкой скрипт сравнивает SHA-256 каждого архива с `recipes/linux.json`. В выходном каталоге появятся следующие файлы для доступных архитектур.
+Use either flag alone to build just one format. The script checks each archive against the SHA-256 digest in `recipes/linux.json` before packaging.
 
-- `.snap` для amd64, arm64, armhf и riscv64. Для доступа к установленному Codex CLI нужен режим classic. Локальные пакеты имеют статус devel. Для выпуска в Snap Store потребуется согласовать classic и проверить пакет на целевой системе.
-- `.xbps` для x86_64, aarch64 и armv7l в вариантах glibc и musl, а также для i686. Для локального репозитория в Void выполните `xbps-rindex -a ./*.xbps` в каталоге пакетов.
+- **Snap** — The script produces `.snap` files for amd64, arm64, armhf and riscv64. These builds use classic confinement to launch the host's Codex CLI and set `grade: devel`. Before a stable Snap Store release, obtain approval for classic confinement, test the package on the target system and set the grade to `stable`.
+- **XBPS** — The script produces `.xbps` files for x86_64, aarch64 and armv7l on both glibc and musl, plus i686. To create a local Void repository, run `xbps-rindex -a ./*.xbps` in the package directory.
 
-## Проверка рецептов перед публикацией
+## Check the recipes before publishing
 
-| Каталог в recipes | Следующий шаг |
+| Directory under `recipes` | How to test |
 | --- | --- |
-| `homebrew` | Скопируйте Formula в собственный tap. Установите формулу из него и запустите `brew test codexer`. |
-| `macports` | В каталоге с Portfile запустите `port lint` и `sudo port install`. |
-| `nix` | В каталоге flake закрепите nixpkgs через `nix flake lock`. Проверьте `nix build`, затем `nix profile install path:.`. |
-| `aur` | На Arch выполните `makepkg -si` и `makepkg --printsrcinfo > .SRCINFO`. Имя пакета для AUR — `codexer-bin`. |
-| `gentoo` | Перенесите каталог пакета с Manifest в локальный overlay. Проверьте `emerge -av app-misc/codexer-bin` с тестовым ключевым словом нужной архитектуры. ARM требует ARMv7 hard-float, RISC-V требует RV64GC. |
-| `solus` | В среде сборки Solus для x86_64 выполните `fakeroot ypkg build package.yml`. Для следующих публикаций увеличивайте поле release по правилам репозитория. |
+| `homebrew` | Copy the `Formula` directory into your tap. Install the formula from the tap and run `brew test codexer`. |
+| `macports` | In the directory containing the `Portfile`, run `port lint` and `sudo port install`. |
+| `nix` | In the flake directory, pin nixpkgs with `nix flake lock`. Run `nix build`, then `nix profile install path:.`. |
+| `aur` | On Arch, run `makepkg -si` and `makepkg --printsrcinfo > .SRCINFO`. The AUR package name is `codexer-bin`. |
+| `gentoo` | Copy the package directory, including `Manifest`, into a local overlay. Enable the testing keyword for your architecture and run `emerge -av app-misc/codexer-bin`. ARM requires ARMv7 hard-float. RISC-V requires RV64GC. |
+| `solus` | Run `fakeroot ypkg build package.yml` in an x86_64 Solus build environment. Increment the `release` field for subsequent submissions according to repository policy. |
 
-Пакеты содержат Codexer и лицензию. Совместимый Codex CLI устанавливается отдельно. Регистрация пакетов, подпись и загрузка в публичные репозитории выполняются отдельно.
+The packages include codexer and its license. Install a compatible Codex CLI separately. Package registration, signing and upload to public repositories are separate steps.

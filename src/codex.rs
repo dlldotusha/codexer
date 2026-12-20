@@ -21,8 +21,8 @@ pub async fn app_server_call(
     #[cfg(windows)]
     command.creation_flags(0x0800_0000);
     let mut child = command.spawn()?;
-    let mut input = child.stdin.take().ok_or("канал Codex закрыт")?;
-    let mut output = tokio::io::BufReader::new(child.stdout.take().ok_or("канал Codex закрыт")?);
+    let mut input = child.stdin.take().ok_or("Codex channel closed")?;
+    let mut output = tokio::io::BufReader::new(child.stdout.take().ok_or("Codex channel closed")?);
     let result = tokio::time::timeout(timeout, async {
         let init = serde_json::json!({"id":1,"method":"initialize","params":{
             "clientInfo":{"name":"codexer","version":env!("CARGO_PKG_VERSION")},
@@ -38,20 +38,20 @@ pub async fn app_server_call(
                     .read_until(b'\n', &mut line)
                     .await?;
                 if line.len() as u64 > MAX_LINE || !line.ends_with(b"\n") {
-                    return Err("некорректный ответ Codex".into());
+                    return Err("Invalid response from Codex".into());
                 }
                 let mut value: serde_json::Value = serde_json::from_slice(&line)?;
                 if value["id"] != id {
                     continue;
                 }
                 if value.get("error").is_some() {
-                    return Err(format!("Codex не выполнил запрос {method}").into());
+                    return Err(format!("Codex request {method} failed").into());
                 }
                 if id == 2 {
                     return value
                         .get_mut("result")
                         .map(serde_json::Value::take)
-                        .ok_or_else(|| "Codex не вернул результат".into());
+                        .ok_or_else(|| "Codex returned no result".into());
                 }
                 break;
             }
@@ -59,12 +59,12 @@ pub async fn app_server_call(
             let request = serde_json::json!({"id": 2, "method": method, "params": params});
             input.write_all(format!("{request}\n").as_bytes()).await?;
         }
-        Err("Codex не вернул результат".into())
+        Err("Codex returned no result".into())
     })
     .await;
     drop(input);
     let _ = child.kill().await;
-    result.map_err(|_| "Codex не ответил вовремя")?
+    result.map_err(|_| "Codex did not respond in time")?
 }
 
 pub fn command(home: &Path) -> Command {

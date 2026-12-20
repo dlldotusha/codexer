@@ -8,12 +8,14 @@ import signal
 import struct
 import subprocess
 import sys
+import tempfile
 import termios
 import time
 
 master, slave = pty.openpty()
 fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 18, 100, 0, 0))
-env = os.environ | {"TERM": "xterm-256color", "LC_ALL": "ru_RU.UTF-8"}
+home = tempfile.TemporaryDirectory(prefix="codexer-demo-")
+env = os.environ | {"TERM": "xterm-256color", "CODEXER_HOME": home.name, "LC_ALL": "en_US.UTF-8"}
 process = subprocess.Popen([sys.argv[1], "--demo"], stdin=slave, stdout=slave, stderr=slave, env=env)
 os.close(slave)
 
@@ -48,11 +50,15 @@ try:
     initial = read_until(b"maria.volkova@example.com")
     if b"dlldotusha/codexer" not in initial:
         initial += read_until(b"dlldotusha/codexer")
-    assert "Страница 1/".encode() in initial
+    assert b"Maria Volkova" in initial
+    assert b"5 h reset: 17.12.2026 23:18" in initial
+    assert b"7 d reset: 22.12.2026 04:00" in initial
+    assert not re.search(r"[\u0400-\u04ff]", initial.decode("utf-8", errors="replace"))
+    assert b"Page 1/" in initial
     assert b"dlldotusha/codexer" in initial
-    pos = initial.index("Страница 1/".encode())
+    pos = initial.index(b"Page 1/")
     cursor = list(re.finditer(rb"\x1b\[(\d+);(\d+)H", initial[:pos]))[-1]
-    row, column = int(cursor.group(1)), int(cursor.group(2)) + len("Страница ")
+    row, column = int(cursor.group(1)), int(cursor.group(2)) + len("Page ")
     os.write(master, b"\x1b[C")
     read_page_number(row, column, 2)
     os.write(master, b"\x1b[D")
@@ -78,3 +84,4 @@ finally:
         process.send_signal(signal.SIGTERM)
         process.wait(timeout=5)
     os.close(master)
+    home.cleanup()

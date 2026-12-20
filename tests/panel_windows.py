@@ -18,7 +18,6 @@ fixture = Path(__file__).with_name("fake_codex.py").resolve(strict=True)
 
 with tempfile.TemporaryDirectory(prefix="codexer-panel-") as temp:
     root = Path(temp)
-    (root / "language").write_text("ru", encoding="utf-8")
     ordinary = root / "ordinary"
     ordinary.mkdir()
     launcher = root / "login.cmd"
@@ -64,34 +63,23 @@ with tempfile.TemporaryDirectory(prefix="codexer-panel-") as temp:
 
     try:
         wait_text("F2")
-        panel.write("\x1b[19~")
-        wait_text("Language: English")
-        assert (root / "language").read_text(encoding="utf-8") == "en"
-        panel.write("\x1b[19~")
-        wait_text("Язык: русский")
-        assert (root / "language").read_text(encoding="utf-8") == "ru"
         assert not entries()
         panel.write("\x1bOQ")
-        wait_text("Вход добавлен")
+        wait_text("Account added")
         account, = entries()
         assert account["checked_at"] is None
         auth_file = root / "profiles" / account["id"] / "auth.json"
         assert auth_file.is_file()
-        panel.write("\x1b[19~")
-        wait_text("Language: English")
         wait_text("Name")
         wait_text("Reset")
         wait_text("Updated")
-        wait_text("F8 language")
         panel.write("\x1bOQ")
         wait_text("This account has already been added")
-        panel.write("\x1b[19~")
-        wait_text("Язык: русский")
         panel.write("\x1b[18~")
-        wait_text("Запрос выполнен, квота обновлена")
+        wait_text("Request completed, quota updated")
         assert (auth_file.parent / "fixture-warm-complete").exists()
         panel.write("\x1b[15~")
-        wait_text("Квота обновлена")
+        wait_text("Quota updated")
         wait_text("13%")
         assert entries()[0]["usage"]["weekly"]["remaining"] == 30
         (auth_file.parent / "fixture-no-weekly").touch()
@@ -104,19 +92,19 @@ with tempfile.TemporaryDirectory(prefix="codexer-panel-") as temp:
         (auth_file.parent / "fixture-quota-error").touch()
         snapshot_before_error = entries()[0]["usage"]
         panel.write("\x1b[15~")
-        wait_text("Codex не выполнил запрос")
+        wait_text("Codex request")
         assert entries()[0]["usage"] == snapshot_before_error
         (auth_file.parent / "fixture-quota-error").unlink()
         generation = snapshot()["selection_generation"]
         panel.write("\r")
-        wait_text("Вход выбран")
+        wait_text("Account selected")
         selected = snapshot()
         assert selected["active"] == account["id"]
         assert selected["selection_generation"] == generation + 1
         panel.write("\x1b[17~")
-        wait_text("Квоты обновлены: 1/1")
+        wait_text("Quotas updated: 1/1")
         panel.write("\x1bOQ")
-        wait_text("Этот аккаунт уже добавлен")
+        wait_text("This account has already been added")
         assert len(entries()) == 1
         assert len(list((root / "profiles").iterdir())) == 1, "duplicate login directory was not removed"
         (root / "fixture-other-owner").touch()
@@ -127,39 +115,39 @@ with tempfile.TemporaryDirectory(prefix="codexer-panel-") as temp:
         assert len(entries()) == 2
         second = next(p for p in entries() if p['id'] != account['id'])
         panel.write("\x1b[18;2~")
-        wait_text("Запрос и квота обновлены: 2/2")
+        wait_text("Requests and quotas updated: 2/2")
         assert (root / "profiles" / second['id'] / "fixture-warm-complete").exists()
         (auth_file.parent / "fixture-warm-error").touch()
         panel.write("\x1b[18;2~")
-        wait_text("Запрос и квота обновлены: 1/2")
+        wait_text("Requests and quotas updated: 1/2")
         (auth_file.parent / "fixture-warm-error").unlink()
         panel.write("\x1b[15;2~")
-        wait_text("Квоты обновлены: 2/2")
+        wait_text("Quotas updated: 2/2")
         panel.write("\x1b[3;2~")
-        wait_text("Удалить все входы")
+        wait_text("Delete all accounts")
         panel.write("\x1b")
         time.sleep(.25)
         assert len(entries()) == 2
         (auth_file.parent / "fixture-quota-error").touch()
         panel.write("\x1b[17~")
-        wait_text("Квоты обновлены: 1/2")
+        wait_text("Quotas updated: 1/2")
         (auth_file.parent / "fixture-quota-error").unlink()
         panel.write("\x1b[B")
         time.sleep(.2)
         panel.write("\x1b[3~")
-        wait_text("Enter удалить")
+        wait_text("Enter delete")
         panel.write("\r")
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline and len(entries()) != 1:
             time.sleep(.05)
         assert len(entries()) == 1
         panel.write("\x1b[3~")
-        wait_text("Enter удалить")
+        wait_text("Enter delete")
         panel.write("\x1b")
         time.sleep(.25)
         assert auth_file.exists()
         panel.write("\x1b[3~")
-        wait_text("Enter удалить")
+        wait_text("Enter delete")
         panel.write("\r")
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline and entries():
@@ -180,7 +168,7 @@ with tempfile.TemporaryDirectory(prefix="codexer-panel-") as temp:
             time.sleep(.05)
         assert len(entries()) == 2
         panel.write("\x1b[3;2~")
-        wait_text("Удалить все входы")
+        wait_text("Delete all accounts")
         panel.write("\r")
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline and entries():

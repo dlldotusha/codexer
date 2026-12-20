@@ -10,7 +10,7 @@ actual = subprocess.check_output([binary, "--license"], encoding="utf-8", timeou
 if actual != expected:
     raise RuntimeError("The executable and source tree have different license terms")
 tests = [
-    "language_cli", "e2e", "gateway_http", "concurrent_profiles",
+    "e2e", "gateway_http", "concurrent_profiles",
     "selection_race", "quota_routing", "login_change", "reset_retry",
     "fallback_reset_order", "turn_selection_order",
 ]

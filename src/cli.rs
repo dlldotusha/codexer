@@ -12,49 +12,26 @@ use std::{
 use uuid::Uuid;
 
 const HELP: &str = "\
-codexer                         терминальная панель
-codexer --demo                  демонстрационная панель
-codexer --license               условия лицензии
-codexer login | auth            добавить аккаунт через Codex CLI
-codexer language <auto|en|ru>    язык интерфейса
-codexer daemon start|run|stop   фоновый мониторинг
-codexer run [аргументы Codex]   запустить Codex через локальный бэкенд
-codexer run --observe-status [аргументы]  передать параметры интерактивному Codex и читать /status
-codexer profile add [--device-auth]  добавить аккаунт через Codex CLI
-codexer profile list             сохранённые входы и UUID
-codexer profile refresh [UUID]   перечитать локальные данные
-codexer profile warm <UUID>     отправить короткий запрос выбранным входом
-codexer profile archive <UUID>   убрать вход из панели, сохранить файлы
-codexer profile restore <UUID>   вернуть архивный вход
+codexer                                 Open the account panel
+codexer login | auth [--device-auth]    Add an account via Codex CLI
+codexer run [args]                      Run Codex through the local backend
+codexer run --observe-status [args]     Track /status in interactive Codex
+codexer profile add [--device-auth]     Add a ChatGPT account
+codexer profile list                    List saved accounts and their IDs
+codexer profile refresh [UUID]          Refresh local usage data
+codexer profile warm <UUID>             Send a warm-up request
+codexer profile archive <UUID>          Archive an account
+codexer profile restore <UUID>          Restore an archived account
+codexer daemon start|run|stop           Control the background monitor
+codexer --demo                          Open the demo panel
+codexer --license                       Show the license
+codexer --version                       Show the build version
 ";
 
 pub fn run(args: &[String]) -> Result<()> {
     let args: Vec<_> = args.iter().map(String::as_str).collect();
-    if let Ok(root) = core::state_root() {
-        crate::language::load(&root);
-    }
     if matches!(args.as_slice(), ["--help" | "-h" | "help"]) {
-        print!(
-            "{}",
-            crate::language::choose(
-                HELP,
-                "\
-codexer                         account panel\n\
-codexer --demo                  demo panel\n\
-codexer --license               show license terms\n\
-codexer login | auth            add an account via Codex CLI\n\
-codexer language <auto|en|ru>   set interface language\n\
-codexer daemon start|run|stop   background monitor\n\
-codexer run [Codex arguments]   launch Codex through the local backend\n\
-codexer run --observe-status [arguments]  observe /status in interactive Codex\n\
-codexer profile add [--device-auth]  add a ChatGPT login\n\
-codexer profile list            list saved logins\n\
-codexer profile refresh [UUID]  reread local data\n\
-codexer profile warm <UUID>     warm a login\n\
-codexer profile archive <UUID>  archive a login\n\
-codexer profile restore <UUID>  restore a login\n"
-            )
-        );
+        print!("{HELP}");
         return Ok(());
     }
     if args == ["--license"] {
@@ -72,21 +49,6 @@ codexer profile restore <UUID>  restore a login\n"
         return crate::run_ui(None);
     }
     let root = core::state_root()?;
-    crate::language::load(&root);
-    if let ["language", value] = args.as_slice() {
-        let selection = match *value {
-            "ru" => Some(crate::language::Language::Russian),
-            "en" => Some(crate::language::Language::English),
-            "auto" => None,
-            _ => return Err("language: expected auto, en or ru".into()),
-        };
-        crate::language::save(&root, selection)?;
-        println!(
-            "{}",
-            crate::language::choose("Язык сохранён", "Language saved")
-        );
-        return Ok(());
-    }
     if args.first() == Some(&"run") {
         daemon::ensure(&root)?;
         let (port, secret) = daemon::backend_endpoint(&root)?;
@@ -138,11 +100,11 @@ codexer profile restore <UUID>  restore a login\n"
         ["backend", "serve", port] => {
             let port = port.parse::<u16>()?;
             if port == 0 {
-                return Err("нужен конкретный локальный порт".into());
+                return Err("Specify a nonzero local port".into());
             }
             let bearer = std::env::var("CODEXER_LOCAL_BEARER")?;
             if bearer.len() < 32 {
-                return Err("локальный ключ должен содержать не менее 32 символов".into());
+                return Err("The local key must contain at least 32 characters".into());
             }
             return tokio::runtime::Builder::new_multi_thread()
                 .enable_all()
@@ -167,10 +129,7 @@ codexer profile restore <UUID>  restore a login\n"
         }
         ["daemon", "start"] => {
             daemon::ensure(&root)?;
-            println!(
-                "{}",
-                crate::language::choose("Фоновый мониторинг запущен", "Background monitor started")
-            );
+            println!("Background monitor started");
             return Ok(());
         }
         ["auth" | "login"]
@@ -195,20 +154,14 @@ codexer profile restore <UUID>  restore a login\n"
                 .enable_all()
                 .build()?;
             runtime.block_on(warm_profile(&root, id))?;
-            println!(
-                "{}",
-                crate::language::choose(
-                    "Прогрев выполнен, квота обновлена. Проверьте время сброса.",
-                    "Warm-up completed and quota refreshed. Check the reset time."
-                )
-            );
+            println!("Warm-up completed and quota refreshed. Check the reset time.");
             return Ok(());
         }
         ["profile", "archive", id] => Req::Archive(Uuid::parse_str(id)?),
         ["profile", "restore", id] => Req::Restore(Uuid::parse_str(id)?),
         ["profile", "refresh"] => Req::Refresh(None),
         ["profile", "refresh", id] => Req::Refresh(Some(Uuid::parse_str(id)?)),
-        _ => return Err("неизвестная команда; codexer --help".into()),
+        _ => return Err("Unknown command. Run codexer --help for usage.".into()),
     };
     daemon::ensure(&root)?;
     print_result(daemon::send(&root, request)?)
@@ -223,10 +176,10 @@ pub(crate) async fn warm_profile(root: &Path, id: Uuid) -> Result<()> {
         .iter()
         .any(|profile| profile.id == id && profile.signed_in && !profile.archived)
     {
-        return Err("вход недоступен".into());
+        return Err("Account unavailable".into());
     }
     let profile_home = core::profile_home(root, id);
-    let identity = local::login_fingerprint(&profile_home).ok_or("данные входа недоступны")?;
+    let identity = local::login_fingerprint(&profile_home).ok_or("Sign-in data unavailable")?;
     let working = tempfile::tempdir()?;
     let mut command = tokio::process::Command::from(codex::command(&profile_home));
     command
@@ -253,21 +206,17 @@ pub(crate) async fn warm_profile(root: &Path, id: Uuid) -> Result<()> {
     command.creation_flags(0x0800_0000);
     let status = tokio::time::timeout(Duration::from_secs(90), command.status())
         .await
-        .map_err(|_| "прогрев не завершился за 90 секунд")??;
+        .map_err(|_| "Warm-up timed out after 90 seconds")??;
     if !status.success() {
-        return Err(format!(
-            "запрос прогрева завершился с кодом {}",
-            status.code().unwrap_or(-1)
-        )
-        .into());
+        return Err(format!("Warm-up exited with code {}", status.code().unwrap_or(-1)).into());
     }
     if local::login_fingerprint(&profile_home).as_deref() != Some(identity.as_str()) {
-        return Err("аккаунт изменился во время прогрева".into());
+        return Err("The account changed during warm-up".into());
     }
     drop(lock);
     gateway::read_profile_quota(root, id)
         .await
-        .map_err(|error| format!("запрос прогрева выполнен, но квота не обновлена: {error}").into())
+        .map_err(|error| format!("Warm-up succeeded but the quota refresh failed: {error}").into())
 }
 
 pub(crate) fn add_profile(
@@ -311,35 +260,32 @@ pub(crate) fn add_profile(
                 if !home.join("auth.json").exists() {
                     let _ = fs::remove_dir_all(&home);
                 }
-                return Err("время ожидания входа истекло".into());
+                return Err("Sign-in timed out".into());
             }
             thread::sleep(Duration::from_millis(250));
         }
     } else {
-        println!(
-            "{} {id}",
-            crate::language::choose("Вход для профиля", "Signing in for profile")
-        );
+        println!("Signing in for profile {id}");
         command.status()?
     };
     if !status.success() {
         if !home.join("auth.json").exists() {
             let _ = fs::remove_dir_all(&home);
         }
-        return Err("вход был отменён или завершился с ошибкой".into());
+        return Err("Sign-in was canceled or failed".into());
     }
     let profile = local::inspect(&home, id, root)?;
     if !profile.signed_in {
         return Err(profile
             .error
-            .unwrap_or_else(|| "вход не подтверждён".into())
+            .unwrap_or_else(|| "Sign-in was not confirmed".into())
             .into());
     }
     match daemon::send(root, Req::Register(profile)) {
         Err(error) if error.to_string() == daemon::DUPLICATE_ACCOUNT => {
             fs::remove_dir_all(&home).map_err(|cleanup| {
                 format!(
-                    "{}; не удалось удалить временный вход: {cleanup}",
+                    "{}. Could not remove temporary sign-in data: {cleanup}",
                     daemon::DUPLICATE_ACCOUNT
                 )
             })?;

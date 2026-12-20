@@ -9,6 +9,8 @@ use uuid::Uuid;
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
+pub const NO_QUOTA_SNAPSHOT: &str = "No local quota snapshot for this login";
+
 #[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 pub struct Window {
     pub remaining: Option<u8>,
@@ -74,8 +76,7 @@ impl Profile {
         } else if self.signed_in && active == Some(self.id) {
             "active"
         } else if self.signed_in
-            && (self.error.is_none()
-                || self.error.as_deref() == Some("Нет локального снимка квоты для текущего входа"))
+            && (self.error.is_none() || self.error.as_deref() == Some(NO_QUOTA_SNAPSHOT))
         {
             "ready"
         } else {
@@ -185,7 +186,7 @@ mod tests {
     fn signed_in_profile_without_quota_is_ready() {
         let profile = Profile {
             signed_in: true,
-            error: Some("Нет локального снимка квоты для текущего входа".into()),
+            error: Some(NO_QUOTA_SNAPSHOT.into()),
             ..Default::default()
         };
         assert_eq!(profile.status(None, 0), "ready");
@@ -261,10 +262,9 @@ pub fn state_root() -> Result<PathBuf> {
     let root = if let Some(path) = env::var_os("CODEXER_HOME") {
         env::current_dir()?.join(path)
     } else if cfg!(windows) {
-        PathBuf::from(env::var_os("LOCALAPPDATA").ok_or("LOCALAPPDATA отсутствует")?)
-            .join("codexer")
+        PathBuf::from(env::var_os("LOCALAPPDATA").ok_or("LOCALAPPDATA is not set")?).join("codexer")
     } else {
-        let home = PathBuf::from(env::var_os("HOME").ok_or("HOME отсутствует")?);
+        let home = PathBuf::from(env::var_os("HOME").ok_or("HOME is not set")?);
         if cfg!(target_os = "macos") {
             home.join("Library/Application Support/codexer")
         } else {
@@ -319,7 +319,7 @@ pub async fn lock_profile(root: &Path, id: Uuid, timeout: std::time::Duration) -
             return Ok(file);
         }
         if tokio::time::Instant::now() >= deadline {
-            return Err("вход занят другим процессом Codex".into());
+            return Err("Another Codex process is using this account".into());
         }
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
     }
@@ -331,7 +331,7 @@ pub fn ordinary_codex_home() -> Result<PathBuf> {
     }
     let variable = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
     Ok(
-        PathBuf::from(env::var_os(variable).ok_or("каталог пользователя неизвестен")?)
+        PathBuf::from(env::var_os(variable).ok_or("Cannot find the home directory")?)
             .join(".codex"),
     )
 }
@@ -343,7 +343,8 @@ pub fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
 }
 
 pub fn write_json(path: &Path, value: &impl Serialize) -> Result<()> {
-    let mut file = tempfile::NamedTempFile::new_in(path.parent().ok_or("нет каталога состояния")?)?;
+    let mut file =
+        tempfile::NamedTempFile::new_in(path.parent().ok_or("Missing state directory")?)?;
     serde_json::to_writer(&mut file, value)?;
     file.flush()?;
     file.as_file().sync_all()?;

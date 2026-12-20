@@ -25,7 +25,7 @@ use uuid::Uuid;
 const MAX_RPC_BYTES: usize = 32 * 1024 * 1024;
 const MAX_PENDING: usize = 32;
 const TOKEN_ENV: &str = "CODEXER_STATUS_RELAY_TOKEN";
-const NO_SELECTION: &str = "выберите добавленный вход в панели codexer";
+const NO_SELECTION: &str = "Select a saved account in the codexer panel";
 
 #[derive(Debug, PartialEq, Eq)]
 enum AccountGate<'a> {
@@ -100,7 +100,7 @@ pub async fn run(
         result = tui.status() => result.map_err(Into::into),
         result = &mut server => {
             result??;
-            Err("локальное соединение Codex закрыто".into())
+            Err("Local Codex connection closed".into())
         }
     };
     server.abort();
@@ -132,7 +132,7 @@ async fn bridge(relay: Relay, socket: WebSocket) -> Result<()> {
     let gateway_base = relay
         .model_base
         .strip_suffix("/v1")
-        .ok_or("неверный адрес локального бэкенда")?;
+        .ok_or("Invalid local backend address")?;
     let pin_base = format!("{gateway_base}/relay/{session}/pin");
     let model_base = format!("{gateway_base}/relay/{session}/v1");
     let pin_client = reqwest::Client::builder()
@@ -158,8 +158,8 @@ async fn bridge(relay: Relay, socket: WebSocket) -> Result<()> {
     #[cfg(windows)]
     command.creation_flags(0x0800_0000);
     let mut child = command.spawn()?;
-    let mut stdin = child.stdin.take().ok_or("канал записи закрыт")?;
-    let mut stdout = tokio::io::BufReader::new(child.stdout.take().ok_or("канал чтения закрыт")?);
+    let mut stdin = child.stdin.take().ok_or("Write channel closed")?;
+    let mut stdout = tokio::io::BufReader::new(child.stdout.take().ok_or("Read channel closed")?);
     let (mut output, mut input) = socket.split();
     let (line_tx, mut lines) = tokio::sync::mpsc::channel::<std::io::Result<Vec<u8>>>(8);
     let reader = tokio::spawn(async move {
@@ -172,9 +172,7 @@ async fn bridge(relay: Relay, socket: WebSocket) -> Result<()> {
             let item = match result {
                 Ok(0) => break,
                 Ok(_) if line.len() <= MAX_RPC_BYTES && line.ends_with(b"\n") => Ok(line),
-                Ok(_) => Err(std::io::Error::other(
-                    "некорректный размер ответа App Server",
-                )),
+                Ok(_) => Err(std::io::Error::other("Invalid App Server response size")),
                 Err(error) => Err(error),
             };
             let failed = item.is_err();
@@ -220,8 +218,10 @@ async fn bridge(relay: Relay, socket: WebSocket) -> Result<()> {
                     .as_ref()
                     .map(|(id, generation, _, _)| (*id, *generation))
         {
-            failure =
-                Some("состояние активных ходов неизвестно; переключение не выполнено".to_string());
+            failure = Some(
+                "Could not switch accounts because the state of active turns is unknown"
+                    .to_string(),
+            );
         }
         if initialized
             && guard.is_idle()
@@ -245,7 +245,7 @@ async fn bridge(relay: Relay, socket: WebSocket) -> Result<()> {
                     login_deadline =
                         Some(tokio::time::Instant::now() + std::time::Duration::from_secs(30));
                 }
-                Err(error) => failure = Some(format!("не удалось выбрать вход: {error}")),
+                Err(error) => failure = Some(format!("Could not select an account: {error}")),
             }
         }
         let gate = account_gate(
@@ -301,10 +301,10 @@ async fn bridge(relay: Relay, socket: WebSocket) -> Result<()> {
         tokio::select! {
             _ = pin_heartbeat.tick(), if applied.is_some() => {
                 let response = pin_client.get(&pin_base).bearer_auth(&relay.model_key).send().await?;
-                if !response.status().is_success() { return Err("закрепление входа недоступно".into()); }
+                if !response.status().is_success() { return Err("Account pinning is unavailable".into()); }
             }
             _ = async { tokio::time::sleep_until(login_deadline.expect("deadline guarded")).await }, if login_deadline.is_some() => {
-                return Err("Codex не подтвердил смену входа вовремя".into());
+                return Err("Codex did not confirm the account switch in time".into());
             }
             selection = selections.recv() => {
                 match selection {
@@ -370,7 +370,7 @@ async fn bridge(relay: Relay, socket: WebSocket) -> Result<()> {
                             if deferred.len() < MAX_PENDING {
                                 deferred.push_back(request);
                             } else {
-                                return Err("слишком много ожидающих запросов".into());
+                                return Err("Too many pending requests".into());
                             }
                             continue;
                         }
@@ -416,12 +416,12 @@ async fn bridge(relay: Relay, socket: WebSocket) -> Result<()> {
                             gateway::refresh_relay_login(&relay.root, *id, *generation).await
                                 .and_then(|login| {
                                     if login.identity != *identity {
-                                        return Err("владелец входа изменился".into());
+                                        return Err("Account owner changed".into());
                                     }
                                     Ok(login)
                                 })
                         } else {
-                            Err("вход для обновления неизвестен".into())
+                            Err("Could not identify the account to refresh".into())
                         };
                         let answer = match refreshed {
                             Ok(login) => serde_json::json!({"id":request_id, "result":{
@@ -430,7 +430,7 @@ async fn bridge(relay: Relay, socket: WebSocket) -> Result<()> {
                                 "chatgptPlanType":null
                             }}),
                             Err(_) => serde_json::json!({"id":request_id, "error":{
-                                "code":-32000, "message":"не удалось обновить вход Codex"
+                                "code":-32000, "message":"Could not refresh the Codex login"
                             }}),
                         };
                         stdin.write_all(&serde_json::to_vec(&answer)?).await?;
@@ -444,7 +444,7 @@ async fn bridge(relay: Relay, socket: WebSocket) -> Result<()> {
                     let (_, login) = inflight.take().unwrap();
                     login_deadline = None;
                     if response.get("error").is_some() {
-                        failure = Some("Codex отклонил смену входа".to_string());
+                        failure = Some("Codex rejected the account switch".to_string());
                     } else {
                         set_session_pin(&pin_client, &pin_base, &relay.model_key, login.id, login.generation).await?;
                         applied = Some((login.id, login.generation, login.identity.clone(), login.home.clone()));
@@ -513,7 +513,7 @@ async fn set_session_pin(
         .send()
         .await?;
     if !response.status().is_success() {
-        return Err("не удалось закрепить вход за ходом".into());
+        return Err("Could not pin an account to the turn".into());
     }
     Ok(())
 }

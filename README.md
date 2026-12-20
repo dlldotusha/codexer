@@ -1,102 +1,96 @@
 <div align="center">
-  <img src="assets/readme-hero.svg" alt="codexer — сессии, квоты и маршрутизация в одном терминале" width="100%">
+  <img src="assets/readme-hero.svg" alt="codexer, your Codex CLI accounts in one terminal" width="100%">
   <br><br>
-  <strong>Видеть лимиты. Выбирать вход. Продолжать работу.</strong>
-  <p>codexer собирает входы и квоты Codex CLI в одной терминальной панели<br>и направляет запросы через локальный бэкенд.</p>
-  <p><a href="#user-content-quickstart"><strong>Начать работу →</strong></a> &nbsp;&nbsp; <a href="#user-content-panel">Посмотреть панель</a> &nbsp;&nbsp; <a href="#user-content-details">Документация</a></p>
+  <strong>See your quotas and switch Codex accounts from the terminal.</strong>
+  <p>codexer shows how much usage each account has left and when its limits reset.<br>Choose the account for your next turn without leaving your current conversation.</p>
+  <p><a href="#quick-start"><strong>Quick start</strong></a> &nbsp;&nbsp; <a href="#account-panel">Account panel</a> &nbsp;&nbsp; <a href="#keyboard-shortcuts">Keyboard shortcuts</a> &nbsp;&nbsp; <a href="ci/README.md">Build guide</a></p>
   <p><a href="https://github.com/dlldotusha/codexer/releases"><img src="https://img.shields.io/badge/GitHub-Releases-3941FF?style=flat-square" alt="GitHub Releases"></a> <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-2024-7A9DFF?style=flat-square" alt="Rust 2024"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPLv3-B1A7FF?style=flat-square" alt="AGPLv3"></a></p>
 </div>
-<br>
-<hr>
-<br>
-<table>
-  <tr>
-    <td width="33%" valign="top"><sub>01 / МОНИТОРИНГ</sub><h3>Квоты перед глазами</h3><p>Пять часов и семь дней, время сброса и возраст снимка для каждого входа.</p></td>
-    <td width="33%" valign="top"><sub>02 / УПРАВЛЕНИЕ</sub><h3>Выбор в одно нажатие</h3><p>Добавляйте входы, переключайтесь между ними и обновляйте квоты с клавиатуры.</p></td>
-    <td width="33%" valign="top"><sub>03 / МАРШРУТИЗАЦИЯ</sub><h3>Работа продолжается</h3><p>Локальный бэкенд выбирает доступный вход и может повторить запрос при явном исчерпании квоты.</p></td>
-  </tr>
-</table>
-<br>
-<h2 id="panel">Одна панель для всех входов</h2>
-<p>Откройте codexer, чтобы увидеть состояние отдельно добавленных входов. Панель можно закрыть — фоновый процесс продолжит работу.</p>
+
+## Quick start
+
+You need a compatible installation of Codex CLI and access to a ChatGPT account.
+
+1. Choose a **codexer-setup** file for your system and processor from [Releases](https://github.com/dlldotusha/codexer/releases). The installer contains codexer. On macOS, Linux and BSD, make the file executable with `chmod +x` before running it. If you add the installation directory to your PATH, open a new terminal.
+2. Run `codexer login` or `codexer auth` to sign in. Repeat for each account you want to manage. For device authorization, use `codexer login --device-auth`.
+3. Run `codexer` to open the panel. In another terminal, run `codexer run` to start Codex CLI through the local backend.
+
+You can also install from source with Rust 1.95 or later.
+
+```sh
+cargo install --locked --git https://github.com/dlldotusha/codexer --bin codexer
+```
+
+If codexer cannot find Codex CLI, set `CODEXER_CODEX` to the full path of the Codex executable before starting the background monitor.
+
+## Account panel
+
 <div align="center">
-  <img src="assets/panel-demo.png" width="900" alt="Демонстрационная панель codexer с входами, остатками квот и временами сброса">
-  <p><sub>Демонстрационный режим · вымышленные данные</sub></p>
+  <img src="assets/panel-demo.png" width="900" alt="codexer account panel with remaining five-hour and weekly quotas, reset times and account status">
+  <p><sub>Run <code>codexer --demo</code> to explore the panel with fictional accounts.</sub></p>
 </div>
-<br>
-<h2 id="quickstart">От установки до первого запроса</h2>
-<p>Для работы нужны установленный Codex CLI и действующий вход ChatGPT. <a href="ci/README.md">Сборки и пакеты</a> для Windows, macOS, Linux, FreeBSD и OpenBSD готовятся для публикации на GitHub Releases.</p>
-<table>
-  <tr><td valign="top"><strong>01</strong></td><td><strong>Установите codexer</strong><br>Запустите <code>codexer-setup</code> из <a href="https://github.com/dlldotusha/codexer/releases">раздела релизов</a>, оставьте включённым добавление в PATH и откройте новый терминал. Установщик содержит приложение. Для ручной установки есть отдельный бинарник.</td></tr>
-  <tr><td valign="top"><strong>02</strong></td><td><strong>Добавьте вход</strong><br>Выполните <code>codexer login</code> или <code>codexer auth</code>. В панели <code>codexer</code> используйте <kbd>F2</kbd>.</td></tr>
-  <tr><td valign="top"><strong>03</strong></td><td><strong>Запустите Codex</strong><br>В другом терминале выполните <code>codexer run</code>. Запросы пойдут через локальный бэкенд.</td></tr>
-</table>
-<pre><code>codexer
-codexer run</code></pre>
-<p>Исполняемый файл должен быть в <code>PATH</code> либо запускаться по полному пути. Если Codex CLI не найден, задайте полный путь к нему в <code>CODEXER_CODEX</code> до запуска фонового процесса.</p>
-<br>
-<hr>
-<br>
-<h2 id="details">Документация</h2>
-<details>
-  <summary><strong>Клавиши панели</strong></summary>
-  <br>
-  <table>
-    <tr><th>Клавиши</th><th>Действие</th></tr>
-    <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Выбрать вход</td></tr>
-    <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Переключить страницы</td></tr>
-    <tr><td><kbd>F2</kbd></td><td>Добавить вход через браузер</td></tr>
-    <tr><td><kbd>F3</kbd> / <kbd>Del</kbd></td><td>Удалить вход и его локальные файлы после подтверждения</td></tr>
-    <tr><td><kbd>F4</kbd> / <kbd>Enter</kbd></td><td>Выбрать вход для следующих запросов</td></tr>
-    <tr><td><kbd>F5</kbd></td><td>Обновить квоту выбранного входа</td></tr>
-    <tr><td><kbd>F6</kbd></td><td>Обновить квоты всех входов</td></tr>
-    <tr><td><kbd>F7</kbd></td><td>Прогреть выбранный вход</td></tr>
-    <tr><td><kbd>Esc</kbd></td><td>Отменить удаление или закрыть панель</td></tr>
-  </table>
-  <p>Прогрев отправляет короткий запрос выбранным входом и расходует квоту. Успешный ответ сам по себе не подтверждает начало нового окна квоты. Проверьте время сброса.</p>
-</details>
-<details>
-  <summary><strong>Выбор входа и повтор запроса</strong></summary>
-  <p><code>codexer run</code> запускает установленный Codex CLI через локальный бэкенд. Обычная команда <code>codex</code> продолжает работать со своей конфигурацией. Панель показывает отдельно добавленные входы.</p>
-  <p>Входы сортируются по времени недельного сброса, а если оно неизвестно — пятчасового. Перед новым ходом выбирается первый доступный вход. Ручной выбор остаётся приоритетным до отказа по лимиту. Во время текущего хода вход закреплён за сессией.</p>
-  <p>При явном исчерпании квоты бэкенд может повторить запрос с другим входом. После начала текста частичный ответ может быть заменён до передачи вызова инструмента. При сетевом сбое с неизвестным результатом автоматический повтор не выполняется.</p>
-  <p>Остатки поступают из локальной истории, заголовков и событий ответов модели. Если время сброса прошло, серые <code>100%</code> показывают предположение до получения нового снимка. Точное время отображается в системном часовом поясе или в UTC, если системный пояс определить не удалось.</p>
-  <p>Продолжить диалог можно через <code>codexer run resume &lt;UUID&gt;</code> или <code>codexer run exec resume &lt;UUID&gt; &lt;сообщение&gt;</code>. История должна быть доступна установленному CLI в его действующем <code>CODEX_HOME</code>.</p>
-  <p>Для интерактивного запуска с дополнительными аргументами и наблюдением <code>/status</code> используйте <code>codexer run --observe-status [аргументы]</code>. HTTP-бэкенд отклоняет WebSocket upgrade с кодом <code>426</code>. Переход на HTTP наблюдался в проверенном CLI, совместимость с другими версиями зависит от их поведения.</p>
-</details>
-<details>
-  <summary><strong>Входы и хранение данных</strong></summary>
-  <pre><code>codexer login
-codexer auth --device-auth
-codexer profile add
+
+The panel shows the remaining five-hour and weekly quotas, the time until each reset and the age of the latest usage snapshot. A gray `100%` after a reset is an estimate until fresh data arrives. Closing the panel leaves the monitor running.
+
+## Keyboard shortcuts
+
+| Key | Action |
+| --- | --- |
+| ↑ / ↓ | Select a row |
+| ← / → | Change pages |
+| F2 | Sign in to another account |
+| F3 / Delete | Confirm removal of the selected account and its local files |
+| F4 / Enter | Use the selected account for upcoming turns |
+| F5 | Refresh the selected account's quota |
+| Shift+F5 / F6 | Refresh all accounts |
+| F7 / Shift+F7 | Warm up the selected account or all accounts |
+| Esc | Cancel a pending deletion or close the panel |
+
+Warm-up sends a short request and consumes quota. Check the reset time to confirm when the next window begins.
+
+## How account selection works
+
+`codexer run` routes requests through a local backend. Running `codex` directly keeps your usual configuration. Only accounts you have added to codexer participate in selection.
+
+The backend prefers the earliest weekly reset and falls back to the five-hour reset when needed. A manual selection takes priority. A turn stays with its account unless the service explicitly reports an exhausted quota. In that case the backend may retry on another account. A retry can replace partial text before a tool call is delivered. A connection failure with an unknown outcome does not trigger an automatic retry.
+
+Resume a conversation with `codexer run resume <UUID>` or `codexer run exec resume <UUID> "<message>"`. The session must be available in the active `CODEX_HOME`. Use `codexer run --observe-status [args]` to pass interactive options and follow `/status`. The HTTP backend rejects WebSocket upgrades with status 426. Fallback to HTTP depends on the Codex CLI version.
+
+## Profiles and local data
+
+```sh
 codexer profile list
-codexer profile refresh [UUID]
-codexer profile archive &lt;UUID&gt;
-codexer profile restore &lt;UUID&gt;</code></pre>
-  <p><code>profile add</code> открывает официальный вход Codex в отдельном каталоге. Архивирование убирает вход из панели и сохраняет файлы, восстановление возвращает запись с тем же UUID. Повторное добавление того же аккаунта отклоняется.</p>
-  <p>На Windows входы хранятся в <code>%LOCALAPPDATA%\codexer\profiles\&lt;UUID&gt;</code>, список и снимки квот — в <code>%LOCALAPPDATA%\codexer\state.json</code>. Переменная <code>CODEXER_HOME</code> переопределяет корневой каталог.</p>
-  <p>Каталоги входов содержат данные авторизации. На Windows используются унаследованные разрешения, отдельный ACL codexer не устанавливает. Ограничьте доступ к каталогу своим пользователем и не публикуйте его содержимое.</p>
-</details>
-<details>
-  <summary><strong>Сборка, проверки и автозапуск</strong></summary>
-  <pre><code>cargo build --locked --release
-cargo test --locked</code></pre>
-  <p>На Windows исполняемый файл находится в <code>target\release\codexer.exe</code>. CI запускает тесты Rust, мониторинга и HTTP-шлюза. Перед установкой сверяйте контрольные суммы из <code>SHA256SUMS</code>.</p>
-  <p>Локальные интеграционные тесты требуют Python 3 и используют временные каталоги и синтетические учётные данные. На Windows добавьте <code>.exe</code> к пути исполняемого файла.</p>
-  <pre><code>python tests/e2e.py target/release/codexer
-python tests/gateway_http.py target/release/codexer
-python tests/concurrent_profiles.py target/release/codexer
-python tests/quota_routing.py target/release/codexer
-python tests/login_change.py target/release/codexer
-python tests/reset_retry.py target/release/codexer</code></pre>
-  <p>Для автозапуска в Windows укажите абсолютный путь к codexer и аргументы <code>daemon run</code> в Планировщике заданий. Команда <code>codexer daemon stop</code> останавливает фоновый процесс.</p>
-</details>
-<br>
-<hr>
-<br>
+codexer profile refresh
+codexer profile archive <UUID>
+codexer profile restore <UUID>
+```
+
+Each login uses a separate directory. Archiving hides a profile but preserves its files and UUID. Duplicate accounts are rejected, including archived ones.
+
+| System | Default state directory |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\codexer` |
+| macOS | `~/Library/Application Support/codexer` |
+| Linux and BSD | `$XDG_STATE_HOME/codexer` or `~/.local/state/codexer` |
+
+Set `CODEXER_HOME` to override this location. The directory contains credentials and quota snapshots. Keep it private. Windows uses inherited directory permissions.
+
+## Building and testing
+
+```sh
+cargo build --locked --release
+cargo test --locked
+python ci/check.py target/release/codexer
+```
+
+On Windows, append `.exe` to the binary path. Integration tests use temporary directories and synthetic credentials. See the [build guide](ci/README.md) for installers, target architectures and packages, and the [specification](SPEC.md) for implementation details.
+
+To start the monitor at sign-in on Windows, configure Task Scheduler to run the full executable path with `daemon run`. Use `codexer daemon stop` to stop it.
+
+---
+
 <div align="center">
-  <img src="assets/codexer-logo.svg" width="72" alt="Логотип codexer">
-  <p><strong>codexer</strong><br><sub>by B2B AI SaaS LLC</sub></p>
-  <p>Copyright © 2026 B2B AI SaaS LLC. Проект распространяется на условиях GNU AGPL версии 3. Полный текст доступен по команде <code>codexer --license</code>.</p>
-  <p><a href="LICENSE">AGPLv3</a>, <a href="#user-content-quickstart">Наверх к запуску ↑</a></p>
+  <img src="assets/codexer-logo.svg" width="72" alt="codexer">
+  <p>Copyright © 2026 B2B AI SaaS LLC</p>
+  <p><a href="LICENSE">GNU AGPLv3</a>, <a href="#quick-start">Back to quick start</a></p>
 </div>

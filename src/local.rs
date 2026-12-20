@@ -156,11 +156,11 @@ impl Scan {
                     .downcast_ref::<std::io::Error>()
                     .is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound) =>
             {
-                profile.error = Some("Локальные данные входа отсутствуют".into());
+                profile.error = Some("Local login data is missing".into());
                 return Ok(profile);
             }
             Err(_) => {
-                profile.error = Some("Локальные данные входа недоступны".into());
+                profile.error = Some("Local login data is unavailable".into());
                 return Ok(profile);
             }
         };
@@ -170,14 +170,14 @@ impl Scan {
             .is_some_and(|mode| mode != "chatgpt")
             || auth.tokens.is_none()
         {
-            profile.error = Some("Локальный вход ChatGPT отсутствует".into());
+            profile.error = Some("No local ChatGPT login".into());
             return Ok(profile);
         }
 
         let token = auth.tokens.unwrap();
         profile.login_fingerprint = token_fingerprint(&token.id_token, token.account_id.as_deref());
         let Some(payload) = token.id_token.split('.').nth(1) else {
-            profile.error = Some("Метаданные входа недоступны".into());
+            profile.error = Some("Login metadata is unavailable".into());
             return Ok(profile);
         };
         // This is display-only metadata from the user's existing local login.
@@ -189,7 +189,7 @@ impl Scan {
         {
             Some(claims) => claims,
             None => {
-                profile.error = Some("Метаданные входа недоступны".into());
+                profile.error = Some("Login metadata is unavailable".into());
                 return Ok(profile);
             }
         };
@@ -217,7 +217,7 @@ impl Scan {
             profile.usage = usage;
             profile.checked_at = Some(timestamp);
         } else {
-            profile.error = Some("Нет локального снимка квоты для текущего входа".into());
+            profile.error = Some(core::NO_QUOTA_SNAPSHOT.into());
         }
         Ok(profile)
     }

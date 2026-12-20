@@ -24,11 +24,11 @@ use uuid::Uuid;
 const IO_TIMEOUT: Duration = Duration::from_secs(3);
 const MAX_PACKET: u64 = 512 * 1024;
 const PROTOCOL: u8 = 20;
-pub(crate) const DUPLICATE_ACCOUNT: &str = "Этот аккаунт уже добавлен";
+pub(crate) const DUPLICATE_ACCOUNT: &str = "This account has already been added";
 
 fn ensure_unique_owner(root: &Path, state: &State, id: Uuid, include_archived: bool) -> Result<()> {
     let owner = local::login_owner(&core::profile_home(root, id))
-        .ok_or("Не удалось определить аккаунт нового входа")?;
+        .ok_or("Could not identify the new account")?;
     for existing in state
         .profiles
         .iter()
@@ -38,8 +38,8 @@ fn ensure_unique_owner(root: &Path, state: &State, id: Uuid, include_archived: b
             .watched_home
             .clone()
             .unwrap_or_else(|| core::profile_home(root, existing.id));
-        let other = local::login_owner(&home)
-            .ok_or("Не удалось проверить один из сохранённых входов на совпадение")?;
+        let other =
+            local::login_owner(&home).ok_or("Could not check a saved account for duplicates")?;
         if other == owner {
             return Err(DUPLICATE_ACCOUNT.into());
         }
@@ -49,7 +49,7 @@ fn ensure_unique_owner(root: &Path, state: &State, id: Uuid, include_archived: b
 
 fn check_protocol(version: u8) -> Result<()> {
     if version != PROTOCOL {
-        return Err("нужно перезапустить фоновый процесс codexer после обновления".into());
+        return Err("Restart the codexer background process after updating".into());
     }
     Ok(())
 }
@@ -319,7 +319,7 @@ pub(crate) fn backend_endpoint(root: &Path) -> Result<(u16, Uuid)> {
     let endpoint: Endpoint = core::read_json(&root.join("endpoint.json"))?;
     check_protocol(endpoint.version)?;
     if endpoint.backend_port == 0 {
-        return Err("локальный бэкенд недоступен".into());
+        return Err("The local backend is unavailable".into());
     }
     Ok((endpoint.backend_port, endpoint.token))
 }
@@ -348,7 +348,7 @@ fn reply(mut socket: TcpStream) -> Result<Value> {
     Ok(reply
         .get("result")
         .cloned()
-        .ok_or("неполный ответ фонового процесса")?)
+        .ok_or("Incomplete response from the background process")?)
 }
 
 pub fn subscribe(root: &Path) -> Result<BufReader<TcpStream>> {
@@ -386,7 +386,7 @@ fn frame<T: serde::de::DeserializeOwned>(reader: &mut impl BufRead) -> Result<T>
     let mut bytes = Vec::new();
     reader.take(MAX_PACKET + 1).read_until(b'\n', &mut bytes)?;
     if bytes.is_empty() || bytes.len() as u64 > MAX_PACKET || bytes.last() != Some(&b'\n') {
-        return Err("некорректный размер сообщения".into());
+        return Err("Invalid message size".into());
     }
     Ok(serde_json::from_slice(&bytes)?)
 }
@@ -394,7 +394,7 @@ fn frame<T: serde::de::DeserializeOwned>(reader: &mut impl BufRead) -> Result<T>
 fn write_frame(destination: &mut TcpStream, data: &impl Serialize) -> Result<()> {
     let mut bytes = serde_json::to_vec(data)?;
     if bytes.len() as u64 >= MAX_PACKET {
-        return Err("ответ фонового процесса слишком большой".into());
+        return Err("The background process response is too large".into());
     }
     bytes.push(b'\n');
     destination.write_all(&bytes)?;
@@ -410,7 +410,9 @@ pub fn ensure(root: &Path) -> Result<()> {
         && endpoint.version < PROTOCOL
         && let Ok(socket) = connect_endpoint(&endpoint, CommandRequest::Shutdown)
     {
-        reply(socket).map_err(|error| format!("Старый фоновый процесс ещё работает: {error}"))?;
+        reply(socket).map_err(|error| {
+            format!("The previous background process is still running: {error}")
+        })?;
         let deadline = Instant::now() + IO_TIMEOUT;
         while endpoint_path.exists() && Instant::now() < deadline {
             thread::sleep(Duration::from_millis(25));
@@ -424,7 +426,7 @@ pub fn ensure(root: &Path) -> Result<()> {
         }
         if Instant::now() >= deadline {
             return Err(format!(
-                "фоновый процесс не ответил; журнал {}",
+                "The background process did not respond. See the log at {}",
                 root.join("daemon.log").display()
             )
             .into());
@@ -501,8 +503,11 @@ pub fn run(root: PathBuf) -> Result<()> {
         .read(true)
         .write(true)
         .open(root.join("daemon.lock"))?;
-    lock.try_lock()
-        .map_err(|error| format!("фоновый процесс уже запущен или каталог недоступен: {error}"))?;
+    lock.try_lock().map_err(|error| {
+        format!(
+            "The background process is already running or the directory is inaccessible: {error}"
+        )
+    })?;
 
     let state_path = root.join("state.json");
     let mut state: State = if state_path.exists() {
@@ -560,7 +565,7 @@ pub fn run(root: PathBuf) -> Result<()> {
                     .map_err(|error| error.to_string())
             });
         if let Err(error) = result {
-            eprintln!("локальный бэкенд: {error}");
+            eprintln!("Local backend: {error}");
         }
     });
     let (sender, receiver) = mpsc::channel();
@@ -828,7 +833,7 @@ impl Daemon {
                         self.scans.insert(id, scan);
                     }
                     if let Err(error) = self.refreshed(id, update) {
-                        eprintln!("не удалось сохранить обновление профиля {id}: {error}");
+                        eprintln!("Could not save changes to profile {id}: {error}");
                         // The committed state remains unchanged. Rescan before retrying.
                         self.scans.remove(&id);
                         self.due
@@ -844,15 +849,17 @@ impl Daemon {
         let mut state = self.state.clone();
         let response = match request {
             CommandRequest::Snapshot => return Ok(serde_json::to_value(self.state.snapshot())?),
-            CommandRequest::Subscribe => return Err("используйте подписку".into()),
+            CommandRequest::Subscribe => return Err("Use the subscription endpoint".into()),
             CommandRequest::Register(profile) => {
                 if state.profiles.len() >= MAX_PROFILES
                     || state.profiles.iter().any(|entry| entry.id == profile.id)
                 {
-                    return Err("запись уже существует или достигнут предел профилей".into());
+                    return Err(
+                        "The account already exists or the profile limit has been reached".into(),
+                    );
                 }
                 if !profile.signed_in || profile.archived || profile.watched_home.is_some() {
-                    return Err("сначала выполните отдельный вход в ChatGPT".into());
+                    return Err("Sign in to ChatGPT separately first".into());
                 }
                 let id = profile.id;
                 ensure_unique_owner(&self.root, &state, id, true)?;
@@ -867,7 +874,7 @@ impl Daemon {
                     .profiles
                     .iter_mut()
                     .find(|p| p.id == id && !p.archived)
-                    .ok_or("профиль не найден")?;
+                    .ok_or("Profile not found")?;
                 profile.archived = true;
                 if state.active == Some(id) {
                     state.active = None;
@@ -880,14 +887,14 @@ impl Daemon {
             }
             CommandRequest::Restore(id) => {
                 if !state.profiles.iter().any(|p| p.id == id && p.archived) {
-                    return Err("архивный профиль не найден".into());
+                    return Err("Archived profile not found".into());
                 }
                 ensure_unique_owner(&self.root, &state, id, false)?;
                 let profile = state
                     .profiles
                     .iter_mut()
                     .find(|p| p.id == id && p.archived)
-                    .ok_or("архивный профиль не найден")?;
+                    .ok_or("Archived profile not found")?;
                 profile.archived = false;
                 self.commit(state)?;
                 self.sync_watches();
@@ -896,12 +903,12 @@ impl Daemon {
             }
             CommandRequest::Delete(id) => {
                 let _profile_lock = core::try_lock_profile(&self.root, id)?
-                    .ok_or("вход занят другим процессом Codex, повторите удаление позже")?;
+                    .ok_or("Another Codex process is using this account. Try deleting it later.")?;
                 let index = state
                     .profiles
                     .iter()
                     .position(|profile| profile.id == id && profile.watched_home.is_none())
-                    .ok_or("отдельный вход не найден")?;
+                    .ok_or("No separate login found")?;
                 let home = core::profile_home(&self.root, id);
                 let staged = home.with_file_name(format!(".delete-{}", Uuid::new_v4()));
                 let moved = match fs::rename(&home, &staged) {
@@ -916,7 +923,7 @@ impl Daemon {
                 if let Err(error) = self.commit(state) {
                     if moved {
                         fs::rename(&staged, &home)
-                            .map_err(|restore| format!("Не удалось сохранить список ({error}) и вернуть файлы из {} ({restore})", staged.display()))?;
+                            .map_err(|restore| format!("Could not save the list ({error}) or restore files from {} ({restore})", staged.display()))?;
                     }
                     return Err(error);
                 }
@@ -926,7 +933,7 @@ impl Daemon {
                 if moved {
                     fs::remove_dir_all(&staged).map_err(|error| {
                         format!(
-                            "Запись удалена, но не удалось очистить {}: {error}",
+                            "Account removed, but cleanup failed for {}: {error}",
                             staged.display()
                         )
                     })?;
@@ -940,7 +947,7 @@ impl Daemon {
                         .iter()
                         .any(|profile| profile.id == id && !profile.archived)
                     {
-                        return Err("профиль не найден".into());
+                        return Err("Profile not found".into());
                     }
                     self.refresh(id);
                 } else {
@@ -956,7 +963,7 @@ impl Daemon {
                     .iter()
                     .any(|p| p.id == id && p.signed_in && !p.archived)
                 {
-                    return Err("вход недоступен".into());
+                    return Err("Account unavailable".into());
                 }
                 state.active = Some(id);
                 state.manual_selection = true;

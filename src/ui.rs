@@ -10,7 +10,6 @@ use std::{
     time::Duration,
 };
 
-use crate::language::choose as tr;
 use ratatui::{
     DefaultTerminal, Frame,
     crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers},
@@ -45,49 +44,49 @@ struct Account<'a> {
 
 const ACCOUNTS: [Account<'static>; 4] = [
     Account {
-        openai_display_name: "Алекс Смирнов",
+        openai_display_name: "Alex Smirnov",
         email: "alex.smirnov@example.com",
         session_percent: Some(33),
         session_estimated: false,
         session_reset_in: "1h32m",
-        session_reset_at: "17 дек. 22:32",
+        session_reset_at: "17.12.2026 22:32",
         weekly_percent: Some(89),
         weekly_estimated: false,
         weekly_reset_in: "6d4h",
-        weekly_reset_at: "24 дек. 01:00",
+        weekly_reset_at: "24.12.2026 01:00",
         status: "ready",
         age: "37s",
     },
     Account {
-        openai_display_name: "Мария Волкова",
+        openai_display_name: "Maria Volkova",
         email: "maria.volkova@example.com",
         session_percent: Some(62),
         session_estimated: false,
         session_reset_in: "2h18m",
-        session_reset_at: "17 дек. 23:18",
+        session_reset_at: "17.12.2026 23:18",
         weekly_percent: Some(48),
         weekly_estimated: false,
         weekly_reset_in: "4d7h",
-        weekly_reset_at: "22 дек. 04:00",
+        weekly_reset_at: "22.12.2026 04:00",
         status: "active",
         age: "2s",
     },
     Account {
-        openai_display_name: "Иван Орлов",
+        openai_display_name: "Ivan Orlov",
         email: "ivan.orlov@example.com",
         session_percent: Some(0),
         session_estimated: false,
         session_reset_in: "12m",
-        session_reset_at: "17 дек. 21:12",
+        session_reset_at: "17.12.2026 21:12",
         weekly_percent: Some(34),
         weekly_estimated: false,
         weekly_reset_in: "3d2h",
-        weekly_reset_at: "20 дек. 23:00",
+        weekly_reset_at: "20.12.2026 23:00",
         status: "limited",
         age: "81s",
     },
     Account {
-        openai_display_name: "Елена Ким",
+        openai_display_name: "Elena Kim",
         email: "elena.kim@example.com",
         session_percent: Some(100),
         session_estimated: false,
@@ -103,38 +102,38 @@ const ACCOUNTS: [Account<'static>; 4] = [
 ];
 
 const DEMO_PROFILES: [(&str, &str); 32] = [
-    ("Анна Белова", "anna.belova@example.com"),
-    ("Артём Соколов", "artem.sokolov@example.com"),
-    ("Вера Лебедева", "vera.lebedeva@example.com"),
-    ("Глеб Савельев", "gleb.saveliev@example.com"),
-    ("Дарья Куликова", "daria.kulikova@example.com"),
-    ("Денис Козлов", "denis.kozlov@example.com"),
-    ("Жанна Фролова", "zhanna.frolova@example.com"),
-    ("Илья Макаров", "ilya.makarov@example.com"),
-    ("Ирина Лукина", "irina.lukina@example.com"),
-    ("Кирилл Жуков", "kirill.zhukov@example.com"),
-    ("Ксения Власова", "ksenia.vlasova@example.com"),
-    ("Лев Сидоров", "lev.sidorov@example.com"),
-    ("Лидия Комарова", "lidia.komarova@example.com"),
-    ("Максим Морозов", "maksim.morozov@example.com"),
-    ("Милана Сергеева", "milana.sergeeva@example.com"),
-    ("Михаил Громов", "mikhail.gromov@example.com"),
-    ("Надежда Казакова", "nadezhda.kazakova@example.com"),
-    ("Никита Павлов", "nikita.pavlov@example.com"),
-    ("Оксана Зайцева", "oksana.zaitseva@example.com"),
-    ("Олег Воронов", "oleg.voronov@example.com"),
-    ("Павел Осипов", "pavel.osipov@example.com"),
-    ("Полина Романова", "polina.romanova@example.com"),
-    ("Роман Белов", "roman.belov@example.com"),
-    ("Светлана Фомина", "svetlana.fomina@example.com"),
-    ("Семён Антонов", "semyon.antonov@example.com"),
-    ("София Гусева", "sofia.guseva@example.com"),
-    ("Татьяна Сорокина", "tatiana.sorokina@example.com"),
-    ("Тимур Данилов", "timur.danilov@example.com"),
-    ("Фёдор Миронов", "fedor.mironov@example.com"),
-    ("Юлия Захарова", "yulia.zakharova@example.com"),
-    ("Юрий Гаврилов", "yuri.gavrilov@example.com"),
-    ("Яна Калинина", "yana.kalinina@example.com"),
+    ("Anna Belova", "anna.belova@example.com"),
+    ("Artem Sokolov", "artem.sokolov@example.com"),
+    ("Vera Lebedeva", "vera.lebedeva@example.com"),
+    ("Gleb Saveliev", "gleb.saveliev@example.com"),
+    ("Daria Kulikova", "daria.kulikova@example.com"),
+    ("Denis Kozlov", "denis.kozlov@example.com"),
+    ("Zhanna Frolova", "zhanna.frolova@example.com"),
+    ("Ilya Makarov", "ilya.makarov@example.com"),
+    ("Irina Lukina", "irina.lukina@example.com"),
+    ("Kirill Zhukov", "kirill.zhukov@example.com"),
+    ("Ksenia Vlasova", "ksenia.vlasova@example.com"),
+    ("Lev Sidorov", "lev.sidorov@example.com"),
+    ("Lidia Komarova", "lidia.komarova@example.com"),
+    ("Maksim Morozov", "maksim.morozov@example.com"),
+    ("Milana Sergeeva", "milana.sergeeva@example.com"),
+    ("Mikhail Gromov", "mikhail.gromov@example.com"),
+    ("Nadezhda Kazakova", "nadezhda.kazakova@example.com"),
+    ("Nikita Pavlov", "nikita.pavlov@example.com"),
+    ("Oksana Zaitseva", "oksana.zaitseva@example.com"),
+    ("Oleg Voronov", "oleg.voronov@example.com"),
+    ("Pavel Osipov", "pavel.osipov@example.com"),
+    ("Polina Romanova", "polina.romanova@example.com"),
+    ("Roman Belov", "roman.belov@example.com"),
+    ("Svetlana Fomina", "svetlana.fomina@example.com"),
+    ("Semyon Antonov", "semyon.antonov@example.com"),
+    ("Sofia Guseva", "sofia.guseva@example.com"),
+    ("Tatiana Sorokina", "tatiana.sorokina@example.com"),
+    ("Timur Danilov", "timur.danilov@example.com"),
+    ("Fedor Mironov", "fedor.mironov@example.com"),
+    ("Yulia Zakharova", "yulia.zakharova@example.com"),
+    ("Yuri Gavrilov", "yuri.gavrilov@example.com"),
+    ("Yana Kalinina", "yana.kalinina@example.com"),
 ];
 
 fn demo_accounts() -> Vec<Account<'static>> {
@@ -252,16 +251,8 @@ fn account_lines<'a>(
     selected: usize,
 ) -> impl Iterator<Item = Line<'static>> + 'a {
     let compact = width < 50;
-    let reset_heading = if compact {
-        tr("Сб.", "Rst")
-    } else {
-        tr("Сброс", "Reset")
-    };
-    let age_heading = if compact {
-        tr("Обн.", "Upd.")
-    } else {
-        tr("Обновлено", "Updated")
-    };
+    let reset_heading = if compact { "Rst" } else { "Reset" };
+    let age_heading = if compact { "Upd." } else { "Updated" };
     let (marker, indent) = if width >= 32 {
         ("> ", "  ")
     } else {
@@ -285,8 +276,8 @@ fn account_lines<'a>(
         .map(|a| Span::raw(a.openai_display_name).width())
         .max()
         .unwrap_or(0)
-        .max(Span::raw(tr("Имя", "Name")).width());
-    let status_heading = tr("Статус", "Status");
+        .max(Span::raw("Name").width());
+    let status_heading = "Status";
     let status_width = accounts
         .iter()
         .map(|a| a.status.len())
@@ -308,14 +299,14 @@ fn account_lines<'a>(
     };
     let name_width =
         longest_name.min(width.saturating_sub(metrics_width + COLUMN_GAPS * gap.len()));
-    let name_heading = fit_label(tr("Имя", "Name"), name_width);
+    let name_heading = fit_label("Name", name_width);
     let session_percent_width = session.digits + 1;
     let weekly_percent_width = weekly.digits + 1;
     let heading = Line::styled(
         format!(
             "{indent}{name_heading}{gap}{:>session_percent_width$}{gap}{reset_heading:<session_timer_width$}{gap}{:>weekly_percent_width$}{gap}{reset_heading:<weekly_timer_width$}{gap}{status_heading:<status_width$}{gap}{age_heading:>age_width$}",
-            tr("5 ч", "5 h"),
-            tr("7 д", "7 d"),
+            "5 h",
+            "7 d",
             session_timer_width = session.timer,
             weekly_timer_width = weekly.timer,
         ),
@@ -442,49 +433,28 @@ fn sort_and_select(snapshot: &mut Snapshot, previous: Option<uuid::Uuid>, now: u
 
 fn ordinary_login_notice(snapshot: &Snapshot, identity: Option<&str>) -> String {
     let Some(identity) = identity else {
-        return tr(
-            "Локальный вход Codex: не определён",
-            "Local Codex login: unknown",
-        )
-        .into();
+        return "Local Codex login: unknown".into();
     };
     let matching = snapshot.profiles.iter().find(|profile| {
         profile.signed_in && profile.login_fingerprint.as_deref() == Some(identity)
     });
     let Some(profile) = matching else {
-        return tr(
-            "Локальный вход Codex: вне списка. /status может отличаться",
-            "Local Codex login: not in list. /status may differ",
-        )
-        .into();
+        return "Local Codex login: not in list. /status may differ".into();
     };
     let active_matches = snapshot.profiles.iter().any(|entry| {
         Some(entry.id) == snapshot.active && entry.login_fingerprint.as_deref() == Some(identity)
     });
-    let name = clean(
-        profile
-            .name
-            .as_deref()
-            .unwrap_or(tr("вход без имени", "unnamed account")),
-        64,
-    );
+    let name = clean(profile.name.as_deref().unwrap_or("unnamed account"), 64);
     if active_matches {
-        format!(
-            "{}: {name}",
-            tr("Локальный вход Codex", "Local Codex login")
-        )
+        format!("Local Codex login: {name}")
     } else {
-        format!(
-            "{}: {name}. {}",
-            tr("Локальный вход Codex", "Local Codex login"),
-            tr("Выбран другой вход", "Another account selected")
-        )
+        format!("Local Codex login: {name}. Another account selected")
     }
 }
 
 pub fn run(root: Option<PathBuf>) -> Result<()> {
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
-        return Err("Открой codexer в интерактивном терминале.".into());
+        return Err("Run codexer in an interactive terminal.".into());
     }
     let mut terminal = ratatui::init();
     let result = run_panel(&mut terminal, root);
@@ -577,23 +547,13 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
         let details = snapshot.as_ref().and_then(|state| {
             let profile = state.profiles.get(selected)?;
             if let Some(error) = &profile.error {
-                return Some(format!(
-                    "{}: {}",
-                    tr("Данные профиля", "Account details"),
-                    clean(&crate::language::display_error(error), 150)
-                ));
+                return Some(format!("Account details: {}", clean(error, 150)));
             }
             if [profile.usage.session, profile.usage.weekly]
                 .iter()
                 .any(|window| window.reset.is_some_and(|reset| reset <= now))
             {
-                return Some(
-                    tr(
-                        "Сброс прошёл, ожидается новый снимок квоты",
-                        "Reset passed; waiting for updated quota",
-                    )
-                    .to_string(),
-                );
+                return Some("Quota reset. Waiting for an update.".to_string());
             }
             None
         });
@@ -601,34 +561,21 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
         terminal.draw(|frame| {
             if accounts.is_empty() {
                 let mut lines = vec![Line::raw(match (&connection_error, &snapshot) {
-                    (Some(_), _) => tr(
-                        "Фоновый процесс недоступен",
-                        "Background process unavailable",
-                    ),
-                    (_, Some(_)) => tr("Нет сохранённых входов", "No saved accounts"),
-                    _ => tr(
-                        "Подключение к фоновому процессу",
-                        "Connecting to background process",
-                    ),
+                    (Some(_), _) => "Background process unavailable",
+                    (_, Some(_)) => "No saved accounts",
+                    _ => "Connecting to background process",
                 })];
                 if snapshot.is_some() {
-                    lines.push(Line::raw(tr("F2 добавить вход", "F2 add account")));
-                    lines.push(Line::raw(tr("F8 язык", "F8 language")));
+                    lines.push(Line::raw("F2 add account"));
                 }
                 if let Some(note) = &action_note {
                     lines.push(Line::raw(note.as_str()));
                 }
-                lines.push(Line::styled(
-                    tr("Esc/Ctrl+C выход", "Esc/Ctrl+C exit"),
-                    Style::new().fg(MUTED),
-                ));
+                lines.push(Line::styled("Esc/Ctrl+C exit", Style::new().fg(MUTED)));
                 frame.render_widget(Paragraph::new(lines), frame.area());
             } else {
                 let note = if connection_error.is_some() {
-                    Some(tr(
-                        "Связь потеряна. Откройте панель снова.",
-                        "Connection lost. Reopen the panel.",
-                    ))
+                    Some("Connection lost. Reopen the panel.")
                 } else {
                     action_note.as_deref().or(details.as_deref())
                 };
@@ -686,9 +633,7 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                     action_running = false;
                     action_note = Some(match result {
                         Ok(note) => note,
-                        Err(error) => {
-                            clean(&crate::language::display_error(&error.to_string()), 240)
-                        }
+                        Err(error) => clean(&error.to_string(), 240),
                     });
                     break;
                 }
@@ -699,9 +644,7 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                             KeyCode::Enter => {
                                 if let Some(root) = root.clone() {
                                     action_running = true;
-                                    action_note = Some(
-                                        tr("Удаление входов…", "Deleting accounts…").to_string(),
-                                    );
+                                    action_note = Some("Deleting accounts…".to_string());
                                     let updates = updates.clone();
                                     thread::spawn(move || {
                                         let mut deleted = 0;
@@ -719,13 +662,9 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                                             }
                                         }
                                         let result = Ok(if failed == 0 && deleted == 1 {
-                                            tr("Вход удалён", "Account deleted").to_string()
+                                            "Account deleted".to_string()
                                         } else {
-                                            format!(
-                                                "{}: {deleted}, {}: {failed}",
-                                                tr("Удалено", "Deleted"),
-                                                tr("ошибок", "failed")
-                                            )
+                                            format!("Deleted: {deleted}, failed: {failed}")
                                         });
                                         let _ = updates.send(Update::AccountAction(result));
                                     });
@@ -738,7 +677,7 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                     }
                     let next = match key.code {
                         KeyCode::Esc => return Ok(()),
-                        KeyCode::Char('c' | 'C' | 'с' | 'С')
+                        KeyCode::Char('c' | 'C')
                             if key.modifiers.contains(KeyModifiers::CONTROL) =>
                         {
                             return Ok(());
@@ -747,26 +686,6 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                         KeyCode::Down => (selected + 1).min(accounts.len().saturating_sub(1)),
                         KeyCode::Left if first > 0 => first - page_size,
                         KeyCode::Right if last + 1 < accounts.len() => last + 1,
-                        KeyCode::F(8) if key.kind == KeyEventKind::Press => {
-                            let next = match crate::language::current() {
-                                crate::language::Language::Russian => {
-                                    crate::language::Language::English
-                                }
-                                crate::language::Language::English => {
-                                    crate::language::Language::Russian
-                                }
-                            };
-                            if let Some(root) = root.as_ref() {
-                                action_note = Some(match crate::language::save(root, Some(next)) {
-                                    Ok(()) => tr("Язык: русский", "Language: English").to_owned(),
-                                    Err(error) => format!(
-                                        "{}: {error}",
-                                        tr("Ошибка сохранения языка", "Cannot save language")
-                                    ),
-                                });
-                            }
-                            break;
-                        }
                         KeyCode::F(2)
                             if !action_running
                                 && key.kind == KeyEventKind::Press
@@ -774,17 +693,11 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                         {
                             if let Some(root) = root.clone() {
                                 action_running = true;
-                                action_note = Some(
-                                    tr(
-                                        "Заверши вход в открывшемся браузере…",
-                                        "Complete sign-in in your browser…",
-                                    )
-                                    .to_string(),
-                                );
+                                action_note = Some("Complete sign-in in your browser…".to_string());
                                 let updates = updates.clone();
                                 thread::spawn(move || {
                                     let result = crate::cli::add_profile(&root, false, true)
-                                        .map(|_| tr("Вход добавлен", "Account added").to_string());
+                                        .map(|_| "Account added".to_string());
                                     let _ = updates.send(Update::AccountAction(result));
                                 });
                             }
@@ -802,13 +715,7 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                             ) {
                                 let id = profile.id;
                                 action_running = true;
-                                action_note = Some(
-                                    tr(
-                                        "Читаю квоту выбранного входа…",
-                                        "Reading selected account quota…",
-                                    )
-                                    .to_string(),
-                                );
+                                action_note = Some("Reading selected account quota…".to_string());
                                 let updates = updates.clone();
                                 thread::spawn(move || {
                                     let result = tokio::runtime::Builder::new_current_thread()
@@ -820,9 +727,7 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                                                 &root, id,
                                             ))
                                         })
-                                        .map(|()| {
-                                            tr("Квота обновлена", "Quota updated").to_string()
-                                        });
+                                        .map(|()| "Quota updated".to_string());
                                     let _ = updates.send(Update::AccountAction(result));
                                 });
                             }
@@ -840,10 +745,7 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                             ) {
                                 let id = profile.id;
                                 action_running = true;
-                                action_note = Some(
-                                    tr("Прогреваю выбранный вход…", "Warming selected account…")
-                                        .to_string(),
-                                );
+                                action_note = Some("Warming selected account…".to_string());
                                 let updates = updates.clone();
                                 thread::spawn(move || {
                                     let result = tokio::runtime::Builder::new_current_thread()
@@ -853,13 +755,7 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                                         .and_then(|runtime| {
                                             runtime.block_on(crate::cli::warm_profile(&root, id))
                                         })
-                                        .map(|()| {
-                                            tr(
-                                                "Запрос выполнен, квота обновлена",
-                                                "Request completed, quota updated",
-                                            )
-                                            .to_string()
-                                        });
+                                        .map(|()| "Request completed, quota updated".to_string());
                                     let _ = updates.send(Update::AccountAction(result));
                                 });
                             }
@@ -881,9 +777,7 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                                 thread::spawn(move || {
                                     let result =
                                         daemon::send(&root, daemon::CommandRequest::Select(id))
-                                            .map(|_| {
-                                                tr("Вход выбран", "Account selected").to_string()
-                                            });
+                                            .map(|_| "Account selected".to_string());
                                     let _ = updates.send(Update::AccountAction(result));
                                 });
                             }
@@ -902,9 +796,7 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                                     .map(|p| p.id)
                                     .collect();
                                 action_running = true;
-                                action_note = Some(
-                                    tr("Прогреваю все входы…", "Warming all accounts…").to_string(),
-                                );
+                                action_note = Some("Warming all accounts…".to_string());
                                 let updates = updates.clone();
                                 thread::spawn(move || {
                                     let result = tokio::runtime::Builder::new_current_thread()
@@ -922,11 +814,7 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                                                 }
                                             }
                                             format!(
-                                                "{}: {success}/{}",
-                                                tr(
-                                                    "Запрос и квота обновлены",
-                                                    "Requests and quotas updated"
-                                                ),
+                                                "Requests and quotas updated: {success}/{}",
                                                 ids.len()
                                             )
                                         });
@@ -949,13 +837,7 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                                     .map(|p| p.id)
                                     .collect();
                                 action_running = true;
-                                action_note = Some(
-                                    tr(
-                                        "Проверяю квоты всех входов…",
-                                        "Checking all account quotas…",
-                                    )
-                                    .to_string(),
-                                );
+                                action_note = Some("Checking all account quotas…".to_string());
                                 let updates = updates.clone();
                                 thread::spawn(move || {
                                     let result = tokio::runtime::Builder::new_current_thread()
@@ -974,11 +856,7 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                                                     success += 1;
                                                 }
                                             }
-                                            format!(
-                                                "{}: {success}/{}",
-                                                tr("Квоты обновлены", "Quotas updated"),
-                                                ids.len()
-                                            )
+                                            format!("Quotas updated: {success}/{}", ids.len())
                                         });
                                     let _ = updates.send(Update::AccountAction(result));
                                 });
@@ -994,13 +872,8 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                                         state.profiles.iter().map(|profile| profile.id).collect();
                                     if !ids.is_empty() {
                                         action_note = Some(format!(
-                                            "{} ({}) {}",
-                                            tr("Удалить все входы", "Delete all accounts"),
-                                            ids.len(),
-                                            tr(
-                                                "и их локальные файлы? Enter удалить / Esc отмена",
-                                                "and their local files? Enter delete / Esc cancel"
-                                            )
+                                            "Delete all accounts ({}) and their local files? Enter delete / Esc cancel",
+                                            ids.len()
                                         ));
                                         delete_target = Some(ids);
                                     }
@@ -1012,20 +885,12 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                                 .and_then(|state| state.profiles.get(selected))
                             {
                                 let name = clean(
-                                    profile
-                                        .name
-                                        .as_deref()
-                                        .unwrap_or(tr("выбранный вход", "selected account")),
+                                    profile.name.as_deref().unwrap_or("selected account"),
                                     80,
                                 );
                                 delete_target = Some(vec![profile.id]);
                                 action_note = Some(format!(
-                                    "{} {name} {}",
-                                    tr("Удалить", "Delete"),
-                                    tr(
-                                        "и локальные файлы входа? Enter удалить / Esc отмена",
-                                        "and its local files? Enter delete / Esc cancel"
-                                    )
+                                    "Delete {name} and its local files? Enter delete / Esc cancel"
                                 ));
                             }
                             break;
@@ -1060,16 +925,8 @@ fn account_details(account: &Account<'_>) -> Paragraph<'static> {
             Style::new().fg(TEXT),
         ),
         Line::raw(clean(account.email, 256)),
-        Line::raw(format!(
-            "{}: {}",
-            tr("Сброс 5 ч", "5 h reset"),
-            account.session_reset_at
-        )),
-        Line::raw(format!(
-            "{}: {}",
-            tr("Сброс 7 д", "7 d reset"),
-            account.weekly_reset_at
-        )),
+        Line::raw(format!("5 h reset: {}", account.session_reset_at)),
+        Line::raw(format!("7 d reset: {}", account.weekly_reset_at)),
     ])
     .style(Style::new().fg(MUTED))
     .wrap(Wrap { trim: true })
@@ -1087,16 +944,16 @@ fn draw_accounts(
     let area = frame.area();
     let width = usize::from(area.width);
     let basic = Paragraph::new(if live {
-        tr("↑↓ выбор    F2 добавить    F3/Del удалить    F4/Enter выбрать    F5 квота    F7 прогрев    F8 язык    Shift+клавиша: все    Esc выход", "↑↓ select    F2 add    F3/Del delete    F4/Enter activate    F5 quota    F7 warm    F8 language    Shift+key: all    Esc exit")
+        "↑↓ select    F2 add    F3/Del delete    F4/Enter activate    F5 quota    F7 warm    Shift+key: all    Esc exit"
     } else {
-        tr("↑↓ выбор    Esc/Ctrl+C выход", "↑↓ select    Esc/Ctrl+C exit")
+        "↑↓ select    Esc/Ctrl+C exit"
     })
     .style(Style::new().fg(MUTED))
     .wrap(Wrap { trim: true });
     let paged = Paragraph::new(if live {
-        tr("↑↓ выбор    ←→ страницы    F2 добавить    F3/Del удалить    F4/Enter выбрать    F5 квота    F7 прогрев    F8 язык    Shift+клавиша: все    Esc выход", "↑↓ select    ←→ pages    F2 add    F3/Del delete    F4/Enter activate    F5 quota    F7 warm    F8 language    Shift+key: all    Esc exit")
+        "↑↓ select    ←→ pages    F2 add    F3/Del delete    F4/Enter activate    F5 quota    F7 warm    Shift+key: all    Esc exit"
     } else {
-        tr("↑↓ выбор    ←→ страницы    Esc/Ctrl+C выход", "↑↓ select    ←→ pages    Esc/Ctrl+C exit")
+        "↑↓ select    ←→ pages    Esc/Ctrl+C exit"
     })
     .style(Style::new().fg(MUTED))
     .wrap(Wrap { trim: true });
@@ -1132,11 +989,9 @@ fn draw_accounts(
     }
     if paginated {
         let text = format!(
-            "{} {}/{}  {}: {}",
-            tr("Страница", "Page"),
+            "Page {}/{}  Total: {}",
             page + 1,
             accounts.len().div_ceil(page_size),
-            tr("Всего", "Total"),
             accounts.len()
         );
         frame.render_widget(
@@ -1201,7 +1056,7 @@ mod tests {
             ),
             (Some(100), true)
         );
-        let column = QuotaColumn::new([(Some(100), "")].into_iter(), "Сброс");
+        let column = QuotaColumn::new([(Some(100), "")].into_iter(), "Reset");
         assert_eq!(
             column.spans(Some(100), "", " ", true)[0].style.fg,
             Some(MUTED)
@@ -1235,24 +1090,15 @@ mod tests {
         };
         assert_eq!(
             ordinary_login_notice(&snapshot, Some("owner-a")),
-            tr(
-                "Локальный вход Codex: Fixture A. Выбран другой вход",
-                "Local Codex login: Fixture A. Another account selected"
-            )
+            "Local Codex login: Fixture A. Another account selected"
         );
         snapshot.active = Some(first);
         assert_eq!(
             ordinary_login_notice(&snapshot, Some("owner-a")),
-            tr(
-                "Локальный вход Codex: Fixture A",
-                "Local Codex login: Fixture A"
-            )
+            "Local Codex login: Fixture A"
         );
-        assert!(
-            ordinary_login_notice(&snapshot, Some("owner-c"))
-                .contains(tr("вне списка", "not in list"))
-        );
-        assert!(ordinary_login_notice(&snapshot, None).contains(tr("не определён", "unknown")));
+        assert!(ordinary_login_notice(&snapshot, Some("owner-c")).contains("not in list"));
+        assert!(ordinary_login_notice(&snapshot, None).contains("unknown"));
     }
 
     #[test]
@@ -1268,8 +1114,8 @@ mod tests {
                     &accounts,
                     0,
                     true,
-                    Some("Квота обновлена"),
-                    Some("Локальный вход Codex: Fixture A. Выбран другой вход"),
+                    Some("Quota updated"),
+                    Some("Local Codex login: Fixture A. Another account selected"),
                 );
             })
             .unwrap();
@@ -1281,15 +1127,12 @@ mod tests {
                     .collect::<String>()
             })
             .collect();
-        assert!(rows.iter().any(|row| row.contains("Квота обновлена")));
+        assert!(rows.iter().any(|row| row.contains("Quota updated")));
         assert!(
             rows.iter()
-                .any(|row| row.contains("Локальный вход Codex: Fixture A. Выбран другой вход"))
+                .any(|row| row.contains("Local Codex login: Fixture A. Another account selected"))
         );
-        assert!(
-            rows.iter()
-                .any(|row| row.contains(tr("F5 квота", "F5 quota")))
-        );
+        assert!(rows.iter().any(|row| row.contains("F5 quota")));
     }
 
     #[test]

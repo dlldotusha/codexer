@@ -126,7 +126,7 @@ fn upstream_url() -> Result<String> {
         || url.query().is_some()
         || url.fragment().is_some()
     {
-        return Err("тестовый бэкенд должен использовать 127.0.0.1 и явный порт".into());
+        return Err("The test backend must use 127.0.0.1 and an explicit port".into());
     }
     Ok(url.as_str().trim_end_matches('/').to_owned())
 }
@@ -163,7 +163,7 @@ async fn handle(AxumState(context): AxumState<Context>, request: Request) -> Res
             .and_then(|value| value.strip_prefix("Bearer "))
             .is_some_and(|bearer| is_local_login(&context, bearer));
     if !local && !saved_login {
-        return (StatusCode::UNAUTHORIZED, "Локальная авторизация не прошла").into_response();
+        return (StatusCode::UNAUTHORIZED, "Local authentication failed").into_response();
     }
     let request_path = request.uri().path().to_owned();
     let segments: Vec<_> = request_path.split('/').filter(|s| !s.is_empty()).collect();
@@ -186,7 +186,7 @@ async fn handle(AxumState(context): AxumState<Context>, request: Request) -> Res
     if request.headers().get(header::UPGRADE).is_some() {
         return (
             StatusCode::UPGRADE_REQUIRED,
-            "HTTP требуется для этого соединения",
+            "This connection requires HTTP",
         )
             .into_response();
     }
@@ -196,7 +196,7 @@ async fn handle(AxumState(context): AxumState<Context>, request: Request) -> Res
         request.uri().path().to_owned()
     };
     let Some(path) = route(request.method(), &route_path) else {
-        return (StatusCode::NOT_FOUND, "Маршрут не поддерживается").into_response();
+        return (StatusCode::NOT_FOUND, "Unsupported route").into_response();
     };
     let query = request
         .uri()
@@ -208,16 +208,16 @@ async fn handle(AxumState(context): AxumState<Context>, request: Request) -> Res
     inbound.remove("x-codexer-retry-exclude");
     let body = match axum::body::to_bytes(request.into_body(), BODY_LIMIT).await {
         Ok(body) => body,
-        Err(_) => return (StatusCode::PAYLOAD_TOO_LARGE, "Слишком большой запрос").into_response(),
+        Err(_) => return (StatusCode::PAYLOAD_TOO_LARGE, "Request too large").into_response(),
     };
     if path == "/codex/responses"
         && crate::local::mark_proxied_thread(&context.root, &inbound).is_err()
     {
-        return (StatusCode::BAD_REQUEST, "Требуется корректный thread-id").into_response();
+        return (StatusCode::BAD_REQUEST, "A valid thread-id is required").into_response();
     }
     match forward(&context, method, path, &query, inbound, body, relay).await {
         Ok(response) => response,
-        Err(_) => (StatusCode::BAD_GATEWAY, "Ошибка соединения с бэкендом").into_response(),
+        Err(_) => (StatusCode::BAD_GATEWAY, "Backend connection failed").into_response(),
     }
 }
 
@@ -325,7 +325,7 @@ async fn forward(
     {
         let pin = context.pool.lock().await.pins.get(&session).cloned();
         let Some(pin) = pin else {
-            return Ok((StatusCode::CONFLICT, "Ход не закреплён за входом").into_response());
+            return Ok((StatusCode::CONFLICT, "No account is pinned to this turn").into_response());
         };
         Some(pin)
     } else {
@@ -339,7 +339,11 @@ async fn forward(
         .as_ref()
         .is_some_and(|p| p.expires <= tokio::time::Instant::now())
     {
-        return Ok((StatusCode::CONFLICT, "Время закрепления хода истекло").into_response());
+        return Ok((
+            StatusCode::CONFLICT,
+            "The account pin for this turn has expired",
+        )
+            .into_response());
     }
     let active = {
         let mut pool = context.pool.lock().await;
@@ -649,7 +653,7 @@ async fn forward(
     if let Some((status, headers, body)) = last_rejection {
         return response_from_bytes(status, headers, body);
     }
-    Ok((StatusCode::SERVICE_UNAVAILABLE, "Нет доступных входов").into_response())
+    Ok((StatusCode::SERVICE_UNAVAILABLE, "No accounts available").into_response())
 }
 
 #[derive(Default)]
@@ -1072,12 +1076,12 @@ fn replayable_stream(
                             sender
                                 .send(Ok(item))
                                 .await
-                                .map_err(|_| "клиент отключился")?;
+                                .map_err(|_| "Client disconnected")?;
                         }
                         sender
                             .send(Ok(frame))
                             .await
-                            .map_err(|_| "клиент отключился")?;
+                            .map_err(|_| "Client disconnected")?;
                         return Ok(());
                     }
                     let mut retry_headers = headers.clone();
@@ -1119,7 +1123,7 @@ fn replayable_stream(
                             sender
                                 .send(Ok(item))
                                 .await
-                                .map_err(|_| "клиент отключился")?;
+                                .map_err(|_| "Client disconnected")?;
                         }
                         return Ok(());
                     }
@@ -1127,12 +1131,12 @@ fn replayable_stream(
                         sender
                             .send(Ok(item))
                             .await
-                            .map_err(|_| "клиент отключился")?;
+                            .map_err(|_| "Client disconnected")?;
                     }
                     sender
                         .send(Ok(frame))
                         .await
-                        .map_err(|_| "клиент отключился")?;
+                        .map_err(|_| "Client disconnected")?;
                     return Ok(());
                 }
                 if let Some(mut value) = sse_json(&frame) {
@@ -1143,7 +1147,7 @@ fn replayable_stream(
                     {
                         if value["item"]["id"].as_str().is_none() {
                             value["item"]["id"] =
-                                boundary.item_id.clone().ok_or("нет ID сообщения")?.into();
+                                boundary.item_id.clone().ok_or("Missing message ID")?.into();
                             frame = format!("data: {value}\n\n").into();
                         }
                         pending_message = Some(frame);
@@ -1165,7 +1169,7 @@ fn replayable_stream(
                             sender
                                 .send(Ok(item))
                                 .await
-                                .map_err(|_| "клиент отключился")?;
+                                .map_err(|_| "Client disconnected")?;
                         }
                         boundary.unsafe_event = true;
                     }
@@ -1182,13 +1186,13 @@ fn replayable_stream(
                 sender
                     .send(Ok(frame))
                     .await
-                    .map_err(|_| "клиент отключился")?;
+                    .map_err(|_| "Client disconnected")?;
             }
             if let Some(item) = pending_message {
                 sender
                     .send(Ok(item))
                     .await
-                    .map_err(|_| "клиент отключился")?;
+                    .map_err(|_| "Client disconnected")?;
             }
             Ok::<(), Box<dyn std::error::Error + Send + Sync>>(())
         };
@@ -1231,9 +1235,9 @@ async fn collect_replacement(response: Response, boundary: &RetryBoundary) -> Re
         match value["type"].as_str() {
             Some("response.output_item.done") if value["item"]["type"] == "message" => {
                 if replacement.is_some() {
-                    return Err("повтор вернул несколько сообщений".into());
+                    return Err("The retry returned multiple messages".into());
                 }
-                value["item"]["id"] = boundary.item_id.clone().ok_or("нет ID сообщения")?.into();
+                value["item"]["id"] = boundary.item_id.clone().ok_or("Missing message ID")?.into();
                 replacement = Some(Bytes::from(format!("data: {value}\n\n")));
             }
             Some("response.output_item.added" | "response.output_item.done")
@@ -1242,10 +1246,10 @@ async fn collect_replacement(response: Response, boundary: &RetryBoundary) -> Re
                     Some("message" | "reasoning")
                 ) =>
             {
-                return Err("повтор вернул вызов инструмента".into());
+                return Err("The retry returned a tool call".into());
             }
             Some("response.completed") => {
-                let item = replacement.ok_or("повтор завершился без текста")?;
+                let item = replacement.ok_or("The retry completed without text")?;
                 if let Some(output) = value["response"]["output"].as_array_mut() {
                     let mut messages = 0;
                     for entry in output {
@@ -1253,18 +1257,21 @@ async fn collect_replacement(response: Response, boundary: &RetryBoundary) -> Re
                             Some("message") => {
                                 messages += 1;
                                 entry["id"] =
-                                    boundary.item_id.clone().ok_or("нет ID сообщения")?.into();
+                                    boundary.item_id.clone().ok_or("Missing message ID")?.into();
                             }
                             Some("reasoning") => {}
-                            _ => return Err("повтор вернул вызов инструмента".into()),
+                            _ => return Err("The retry returned a tool call".into()),
                         }
                     }
                     if messages > 1 {
-                        return Err("повтор вернул несколько сообщений".into());
+                        return Err("The retry returned multiple messages".into());
                     }
                 }
-                value["response"]["id"] =
-                    boundary.response_id.clone().ok_or("нет ID ответа")?.into();
+                value["response"]["id"] = boundary
+                    .response_id
+                    .clone()
+                    .ok_or("Missing response ID")?
+                    .into();
                 return Ok(vec![
                     item,
                     Bytes::from(format!("data: {value}\n\n")),
@@ -1272,12 +1279,12 @@ async fn collect_replacement(response: Response, boundary: &RetryBoundary) -> Re
                 ]);
             }
             Some("error" | "response.failed" | "response.incomplete") => {
-                return Err("повтор не завершился успешно".into());
+                return Err("The retry failed".into());
             }
             _ => {}
         }
     }
-    Err("повтор оборвался".into())
+    Err("The retry was interrupted".into())
 }
 
 impl SseFrames {
@@ -1294,10 +1301,10 @@ impl SseFrames {
             match self.stream.next().await {
                 Some(chunk) => self.pending.extend_from_slice(&chunk?),
                 None if self.pending.is_empty() => return Ok(None),
-                None => return Err("неполное событие SSE".into()),
+                None => return Err("Incomplete SSE event".into()),
             }
             if self.pending.len() > BODY_LIMIT {
-                return Err("слишком большое событие SSE".into());
+                return Err("SSE event too large".into());
             }
         }
     }
@@ -1486,7 +1493,7 @@ async fn refresh(context: &Context, profile: &Profile) -> Result<()> {
     )
     .await?;
     if response["account"]["type"] != "chatgpt" {
-        return Err("обновление входа не подтвердилось".into());
+        return Err("Login refresh was not confirmed".into());
     }
     Ok(())
 }
@@ -1494,10 +1501,10 @@ async fn refresh(context: &Context, profile: &Profile) -> Result<()> {
 pub(crate) async fn read_profile_quota(root: &std::path::Path, id: Uuid) -> Result<()> {
     let _file_lock = core::lock_profile(root, id, Duration::from_secs(10)).await?;
     let home = core::profile_home(root, id);
-    let token = read_token(&home).ok_or("данные входа недоступны")?;
+    let token = read_token(&home).ok_or("Login data is unavailable")?;
     let identity = token
         .fingerprint()
-        .ok_or("не удалось определить владельца входа")?;
+        .ok_or("Could not identify the account owner")?;
     let at = core::now();
     let result = crate::codex::app_server_call(
         &home,
@@ -1510,13 +1517,13 @@ pub(crate) async fn read_profile_quota(root: &std::path::Path, id: Uuid) -> Resu
         .as_str()
         .is_some_and(|account| token.account_id.as_deref() != Some(account))
     {
-        return Err("Codex вернул квоту другого рабочего пространства".into());
+        return Err("Codex returned the quota for a different workspace".into());
     }
     let quota =
-        parse_account_quota(&result).ok_or("Codex не вернул квоту на 5 часов или 7 дней")?;
+        parse_account_quota(&result).ok_or("Codex did not return the 5-hour or weekly quota")?;
     let response = daemon::send(root, CommandRequest::AccountQuota(id, quota, at, identity))?;
     if response != "ok" {
-        return Err("Вход или снимок изменился во время обновления".into());
+        return Err("The login or quota snapshot changed during the refresh".into());
     }
     Ok(())
 }
@@ -1558,13 +1565,13 @@ fn relay_profile(
 ) -> Result<&Profile> {
     if !refreshing_applied && (state.active != Some(id) || state.selection_generation != generation)
     {
-        return Err("выбор входа изменился".into());
+        return Err("The selected account changed".into());
     }
     state
         .profiles
         .iter()
         .find(|p| p.id == id && p.signed_in && !p.archived && p.watched_home.is_none())
-        .ok_or_else(|| "выбранный вход недоступен".into())
+        .ok_or_else(|| "The selected account is unavailable".into())
 }
 
 async fn relay_login(
@@ -1577,12 +1584,12 @@ async fn relay_login(
     let current: State = core::read_json(&root.join("state.json"))?;
     let profile = relay_profile(&current, id, generation, force_refresh)?;
     let home = core::profile_home(root, id);
-    let mut token = read_token(&home).ok_or("данные входа недоступны")?;
+    let mut token = read_token(&home).ok_or("Login data is unavailable")?;
     let identity = token
         .fingerprint()
-        .ok_or("не удалось определить владельца входа")?;
+        .ok_or("Could not identify the account owner")?;
     if profile.login_fingerprint.as_deref() != Some(identity.as_str()) {
-        return Err("владелец входа изменился".into());
+        return Err("Account owner changed".into());
     }
     if force_refresh || token_expired(&token.access_token) {
         let account = crate::codex::app_server_call(
@@ -1593,25 +1600,25 @@ async fn relay_login(
         )
         .await?;
         if account["account"]["type"] != "chatgpt" {
-            return Err("обновление входа не подтвердилось".into());
+            return Err("Login refresh was not confirmed".into());
         }
-        token = read_token(&home).ok_or("обновлённый вход недоступен")?;
+        token = read_token(&home).ok_or("The refreshed login is unavailable")?;
         if token.fingerprint().as_deref() != Some(identity.as_str())
             || token_expired(&token.access_token)
         {
-            return Err("обновлённый вход не соответствует владельцу".into());
+            return Err("The refreshed login belongs to a different account".into());
         }
     }
     let latest: State = core::read_json(&root.join("state.json"))?;
     let latest_profile = relay_profile(&latest, id, generation, force_refresh)?;
     if latest_profile.login_fingerprint.as_deref() != Some(identity.as_str()) {
-        return Err("владелец входа изменился".into());
+        return Err("Account owner changed".into());
     }
     Ok(RelayLogin {
         id,
         generation,
         identity,
-        account: token.account_id.ok_or("нет рабочего пространства")?,
+        account: token.account_id.ok_or("Missing workspace")?,
         access_token: token.access_token,
         home,
         _lock: lock,
@@ -1689,7 +1696,7 @@ async fn read_error(mut response: reqwest::Response) -> Result<Bytes> {
     let mut data = Vec::new();
     while let Some(chunk) = tokio::time::timeout(RESPONSE_TIMEOUT, response.chunk()).await?? {
         if data.len().saturating_add(chunk.len()) > ERROR_LIMIT {
-            return Err("ответ ошибки превысил допустимый размер".into());
+            return Err("The error response exceeded the size limit".into());
         }
         data.extend_from_slice(&chunk);
     }
