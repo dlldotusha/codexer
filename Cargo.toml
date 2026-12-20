@@ -1,0 +1,44 @@
+[package]
+name = "codexer"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.95"
+license = "AGPL-3.0-only"
+repository = "https://github.com/dlldotusha/codexer"
+publish = false
+default-run = "codexer"
+
+[features]
+installer = []
+
+[[bin]]
+name = "codexer-setup"
+path = "installer/main.rs"
+required-features = ["installer"]
+
+[dependencies]
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm_0_29", "layout-cache", "unstable-rendered-line-info"] }
+unicode-truncate = "2.0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+uuid = { version = "1", features = ["v4", "serde"] }
+time = { version = "0.3", features = ["formatting", "local-offset", "parsing"] }
+base64 = "0.22.1"
+notify = "8.2.0"
+axum = { version = "0.8.9", features = ["ws"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "process", "io-util", "signal", "sync", "time"] }
+reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls-native-roots", "stream", "json"] }
+futures-util = "0.3"
+bytes = "1"
+http = "1"
+subtle = "2"
+ring = "0.17"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_Packaging_Appx", "Win32_System_Threading"] }
+
+[profile.release]
+strip = "symbols"
+opt-level = "s"
+lto = "thin"

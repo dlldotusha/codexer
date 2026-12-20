@@ -1,0 +1,65 @@
+name: BSD packages
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  bsd:
+    name: ${{ matrix.os }} / ${{ matrix.cpu }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [freebsd, openbsd]
+        cpu: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["amd64","arm64","riscv64"]' || '["amd64","arm64"]') }}
+        exclude:
+          - os: freebsd
+            cpu: riscv64
+        include:
+          - cpu: amd64
+            arch: x86_64
+          - cpu: arm64
+            arch: aarch64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate release metadata
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          printf '%s\n' "$VERSION" > bsd-version.txt
+          printf 'v%s#%.7s\n' "${VERSION%%.*}" "$GITHUB_SHA" > bsd-build-id.txt
+      - name: FreeBSD build and pkg
+        if: matrix.os == 'freebsd'
+        uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
+        with:
+          release: '14.5'
+          arch: ${{ matrix.arch }}
+          prepare: pkg install -y rust
+          run: sh ci/bsd.sh freebsd ${{ matrix.cpu }}
+      - name: OpenBSD build and pkg_add
+        if: matrix.os == 'openbsd'
+        uses: vmactions/openbsd-vm@f1ca8bc8ecc5b6ef7218e5b914836e067e1546d3 # v1.4.9
+        with:
+          release: '8.0'
+          arch: ${{ matrix.arch || 'riscv64' }}
+          prepare: pkg_add rust
+          run: sh ci/bsd.sh openbsd ${{ matrix.cpu }}
+      - name: Checksum the native and portable packages
+        run: python3 ci/dist.py checksums bsd-dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-${{ matrix.os }}-${{ matrix.cpu }}
+          path: bsd-dist/*
+          retention-days: 14
+          if-no-files-found: error

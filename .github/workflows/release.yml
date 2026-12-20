@@ -1,0 +1,177 @@
+name: Build and package
+
+on:
+  pull_request:
+  push:
+    branches: [main, master, 'ci/**']
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      bsd:
+        description: Run FreeBSD and OpenBSD virtual machines
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: builds-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+  FULL_BUILD: ${{ github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || startsWith(github.ref, 'refs/heads/ci/') }}
+  PYTHONUTF8: '1'
+  CARGO_TERM_COLOR: always
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      version: ${{ steps.plan.outputs.version }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: plan
+        run: python3 ci/dist.py metadata >> "$GITHUB_OUTPUT"
+      - name: Test release scripts
+        run: python3 -m unittest discover -s ci
+
+  build:
+    needs: plan
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    env:
+      CODEXER_BUILD_ID: ${{ needs.plan.outputs.build }}
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Rust toolchain
+        if: "!contains(matrix.target, '-win7-')"
+        shell: bash
+        run: |
+          rustup toolchain install 1.98.0 --profile minimal --target "$TARGET" --no-self-update
+          rustup override set 1.98.0
+      - name: Windows 7 with rebuilt standard library
+        if: contains(matrix.target, '-win7-')
+        shell: pwsh
+        run: ./ci/win7.ps1 -Target $env:TARGET
+      - name: Windows with static CRT
+        if: contains(matrix.target, '-pc-windows-')
+        shell: pwsh
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          if ($env:TARGET.StartsWith("aarch64")) {
+            $env:CC_aarch64_pc_windows_msvc = "clang"
+            clang --version
+          }
+          cargo build --locked --release --target $env:TARGET
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:CODEXER_PAYLOAD = (Resolve-Path "target/$env:TARGET/release/codexer.exe").Path
+          cargo build --locked --release --target $env:TARGET --bin codexer-setup --features installer
+      - name: macOS
+        if: runner.os == 'macOS'
+        env:
+          MACOSX_DEPLOYMENT_TARGET: ${{ startsWith(matrix.target, 'aarch64') && '11.0' || '10.14' }}
+        run: |
+          cargo build --locked --release --target "$TARGET"
+          export CODEXER_PAYLOAD="$PWD/target/$TARGET/release/codexer"
+          cargo build --locked --release --target "$TARGET" --bin codexer-setup --features installer
+      - name: Linux with Zig
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install --disable-pip-version-check ziglang==0.14.1
+          python ci/linux-cross.py "$TARGET"
+      - name: Unit and integration tests
+        if: matrix.target == 'x86_64-pc-windows-msvc' || matrix.target == 'x86_64-unknown-linux-musl' || runner.os == 'macOS'
+        shell: bash
+        run: |
+          cargo test --locked
+          cargo test --locked --features installer --bin codexer-setup
+          binary="target/$TARGET/release/codexer"
+          if [[ "$RUNNER_OS" == Windows ]]; then binary+=".exe"; fi
+          "$binary" --version | grep -F "$CODEXER_BUILD_ID"
+          python ci/check.py "$binary"
+      - name: Check offline installer
+        if: runner.os == 'macOS' || (runner.os == 'Windows' && !startsWith(matrix.target, 'aarch64'))
+        shell: bash
+        run: python ci/check_setup.py "target/$TARGET/release"
+      - name: Smoke test on Windows x86 and Windows 7 targets
+        if: startsWith(matrix.target, 'i686-pc-windows') || contains(matrix.target, '-win7-')
+        shell: pwsh
+        run: python tests/e2e.py "target/$env:TARGET/release/codexer.exe"
+      - name: Windows terminal, relay and duplicate account tests
+        if: matrix.target == 'x86_64-pc-windows-msvc'
+        shell: bash
+        run: |
+          python -m pip install pywinpty==3.1.2 pyte==0.8.2 websockets==15.0.1
+          for test in duplicate_accounts_windows panel_windows relay_switch_windows; do
+            python "tests/$test.py" "target/$TARGET/release/codexer.exe"
+          done
+      - name: Smoke test Linux binaries
+        if: runner.os == 'Linux'
+        run: bash ci/linux-smoke.sh "$TARGET"
+      - name: Package portable binary
+        shell: bash
+        run: python ci/dist.py portable "$TARGET"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: portable-${{ matrix.target }}
+          path: dist/assets/*
+          if-no-files-found: error
+          retention-days: 7
+
+  packages:
+    needs: [plan, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: portable-*
+          path: dist/assets
+          merge-multiple: true
+      - name: Assemble packages and recipes
+        run: |
+          python3 ci/dist.py assemble dist
+          bash ci/extra-packages.sh dist
+          python3 ci/dist.py checksums dist
+          (cd dist && sha256sum --check SHA256SUMS)
+      - name: Offline npm install and test
+        env:
+          EXPECTED: ${{ needs.plan.outputs.build }}
+        run: |
+          npm install --offline --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/smoke" "$PWD"/dist/packages/npm/*.tgz
+          "$RUNNER_TEMP/smoke/node_modules/.bin/codexer" --version | grep -F "$EXPECTED"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codexer-${{ needs.plan.outputs.version }}-${{ github.run_number }}
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+  bsd:
+    needs: plan
+    if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.bsd) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/ci/'))
+    uses: ./.github/workflows/bsd.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}

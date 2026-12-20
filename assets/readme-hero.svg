@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-labelledby="title desc">
+<title id="title">codexer</title><desc id="desc">Пиксельный знак codexer на тёмном фоне с сине-фиолетовой подсветкой</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0c101b"/><stop offset="1" stop-color="#171830"/></linearGradient><linearGradient id="bar"><stop stop-color="#3941ff"/><stop offset=".55" stop-color="#7a9dff"/><stop offset="1" stop-color="#b1a7ff"/></linearGradient><radialGradient id="glow"><stop stop-color="#5560ff" stop-opacity=".25"/><stop offset="1" stop-color="#5560ff" stop-opacity="0"/></radialGradient></defs>
+<rect width="1200" height="380" rx="18" fill="url(#bg)"/><circle cx="1000" cy="155" r="240" fill="url(#glow)"/>
+<g stroke="#8d9be5" stroke-opacity=".09"><path d="M720 0v380 M768 0v380 M816 0v380 M864 0v380 M912 0v380 M960 0v380 M1008 0v380 M1056 0v380 M1104 0v380 M1152 0v380"/><path d="M700 48h500 M700 96h500 M700 144h500 M700 192h500 M700 240h500 M700 288h500 M700 336h500"/></g>
+<text x="72" y="78" fill="#929bb6" font-family="Consolas,monospace" font-size="16" letter-spacing="3">CODEX CLI / LOCAL CONTROL</text>
+<text x="66" y="181" fill="#f5f6ff" font-family="Arial,sans-serif" font-size="86" font-weight="700" letter-spacing="-4">codexer</text>
+<rect x="72" y="206" width="126" height="5" rx="2.5" fill="url(#bar)"/>
+<text x="72" y="266" fill="#c7cde0" font-family="Arial,sans-serif" font-size="24">Your sessions. One terminal.</text>
+<text x="72" y="331" fill="#78829d" font-family="Consolas,monospace" font-size="15">SESSIONS  /  QUOTAS  /  ROUTING</text>
+<g transform="translate(775 79) scale(39)" shape-rendering="crispEdges">
+    <rect x="4" y="0" width="1" height="1" fill="#50508d" />
+    <rect x="3" y="1" width="1" height="1" fill="#424781" />
+    <rect x="4" y="1" width="1" height="1" fill="#c1b7ff" />
+    <rect x="5" y="1" width="1" height="1" fill="#484681" />
+    <rect x="2" y="2" width="1" height="1" fill="#363c70" />
+    <rect x="3" y="2" width="1" height="1" fill="#89a8ff" />
+    <rect x="4" y="2" width="1" height="1" fill="#ffffff" />
+    <rect x="5" y="2" width="1" height="1" fill="#b1a7ff" />
+    <rect x="6" y="2" width="1" height="1" fill="#3f3b72" />
+    <rect x="1" y="3" width="1" height="1" fill="#29315e" />
+    <rect x="2" y="3" width="1" height="1" fill="#3941ff" />
+    <rect x="3" y="3" width="1" height="1" fill="#ffffff" />
+    <rect x="4" y="3" width="1" height="1" fill="#7a9dff" />
+    <rect x="5" y="3" width="1" height="1" fill="#ffffff" />
+    <rect x="6" y="3" width="1" height="1" fill="#a196ef" />
+    <rect x="7" y="3" width="1" height="1" fill="#352f60" />
+    <rect x="0" y="4" width="1" height="1" fill="#1e264d" />
+    <rect x="1" y="4" width="1" height="1" fill="#20264d" />
+    <rect x="2" y="4" width="1" height="1" fill="#21264d" />
+    <rect x="3" y="4" width="1" height="1" fill="#2d34e1" />
+    <rect x="4" y="4" width="1" height="1" fill="#24264e" />
+    <rect x="5" y="4" width="1" height="1" fill="#6787ea" />
+    <rect x="6" y="4" width="1" height="1" fill="#27254e" />
+    <rect x="7" y="4" width="1" height="1" fill="#9186dd" />
+    <rect x="8" y="4" width="1" height="1" fill="#2a254e" />
+</g><rect x="1" y="1" width="1198" height="378" rx="17" fill="none" stroke="#8d9be5" stroke-opacity=".17"/></svg>
