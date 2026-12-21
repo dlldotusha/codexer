@@ -44,9 +44,20 @@ The panel shows the remaining five-hour and weekly quotas, the time until each r
 | F5 | Refresh the selected account's quota |
 | Shift+F5 / F6 | Refresh all accounts |
 | F7 / Shift+F7 | Warm up the selected account or all accounts |
+| F8 | Inspect token usage and quota history |
 | Esc | Cancel a pending deletion or close the panel |
 
 Warm-up sends a short request and consumes quota. Check the reset time to confirm when the next window begins.
+
+## Usage history
+
+Press **F8** on an account. Press **5** for five hours in ten-minute intervals or **7** for seven days in six-hour intervals. Use **← / →** to inspect a time slot, **↑ / ↓** to switch accounts and **Esc** to return. The highest token bar is gold. The percentage tracks show the last observed quota **used** in each interval. A dot means there was no reading. Quota readings and token counts are separate measurements.
+
+The account view records response usage reported through the local backend from this version onward. Cached tokens are part of input, and reasoning tokens are part of output. Other clients can affect the quota without contributing tokens to this view. The monitor stores counts, quota samples, timestamps and a login fingerprint under `CODEXER_HOME/usage`. It rotates daily files on new observations and deletes the account history on removal.
+
+Press **Tab** to inspect existing Codex CLI session logs in the current `CODEX_HOME` across all accounts. This view includes subagent activity and can show earlier usage. It reads local token events without sending a request. Missing logs and incomplete records can make totals partial. Press **R** to reload.
+
+Press **C** to exclude or include cached input in the token bars. This changes the chart scale and totals. The quota tracks still use service measurements.
 
 ## How account selection works
 

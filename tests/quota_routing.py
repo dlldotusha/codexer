@@ -23,7 +23,8 @@ success_stream = (
     b'data: {"type":"response.created","response":{"id":"fixture"}}\r\n\r\n'
     b'data: {"type":"codex.rate_limits","rate_limits":{"primary":{"used_percent":87,"window_minutes":300},'
     b'"secondary":{"used_percent":70,"window_minutes":10080}}}\r\n\r\n'
-    b'data: {"type":"response.completed","response":{"id":"fixture"}}\r\n\r\n'
+    b'data: {"type":"response.completed","response":{"id":"fixture","usage":'
+    b'{"input_tokens":800,"input_tokens_details":{"cached_tokens":600},"output_tokens":30}}}\r\n\r\n'
 )
 
 
@@ -107,6 +108,18 @@ try:
             assert b["usage"]["session"].get("remaining") == 13, b
             assert b["usage"]["weekly"].get("remaining") == 30, b
             print("PASS: SSE quota supersedes older headers, with unchanged response bytes and correct login.")
+            def history(profile):
+                folder = root / "usage" / profile["id"]
+                return [json.loads(row)[1] for path in folder.glob("*.jsonl")
+                        for row in path.read_bytes().splitlines() if row.endswith(b"]")]
+            deadline = time.monotonic() + 5
+            while not any(row["tokens"] for row in history(b)) and time.monotonic() < deadline:
+                time.sleep(.05)
+            assert not any(row["tokens"] for row in history(a))
+            assert any(row["short"] == 87 and row["week"] == 70 for row in history(b))
+            assert [row["tokens"] for row in history(b) if row["tokens"]] == [
+                {"input": 800, "cached": 600, "output": 30, "reasoning": 0}]
+            print("PASS: token and quota history follows the serving account.")
             process.terminate()
             process.wait(timeout=5)
             subprocess.run([binary, "daemon", "stop"], env=env, capture_output=True, timeout=10, check=True)

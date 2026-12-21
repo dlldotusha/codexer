@@ -19,6 +19,7 @@ use ratatui::{
     widgets::{Paragraph, Wrap},
 };
 use unicode_truncate::UnicodeTruncateStr;
+mod usage;
 
 const MINT: Color = Color::Rgb(115, 224, 185);
 const GOLD: Color = Color::Rgb(241, 190, 112);
@@ -391,6 +392,8 @@ enum Update {
     Snapshot(Snapshot),
     Disconnected(String),
     AccountAction(Result<String>),
+    Progress(String),
+    Sessions(u64, Vec<crate::history::Sample>, usize),
 }
 
 fn listen(root: &Path, updates: mpsc::SyncSender<Update>) {
@@ -462,6 +465,30 @@ pub fn run(root: Option<PathBuf>) -> Result<()> {
     result
 }
 
+async fn refresh_all(
+    root: &Path,
+    ids: &[uuid::Uuid],
+    updates: &mpsc::SyncSender<Update>,
+) -> String {
+    use futures_util::{StreamExt, stream};
+    let mut checks = stream::iter(
+        ids.iter()
+            .map(|id| crate::gateway::read_profile_quota(root, *id)),
+    )
+    .buffer_unordered(4);
+    let (mut done, mut success) = (0, 0);
+    while let Some(result) = checks.next().await {
+        done += 1;
+        success += usize::from(result.is_ok());
+        let note = format!(
+            "Checking quotas… {done}/{} checked, {success} updated",
+            ids.len()
+        );
+        let _ = updates.try_send(Update::Progress(note));
+    }
+    format!("Quotas updated: {success}/{}", ids.len())
+}
+
 fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()> {
     let (updates, receiver) = mpsc::sync_channel(16);
     let input = updates.clone();
@@ -498,6 +525,8 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
     let mut action_running = false;
     let mut delete_target = None;
     let mut ordinary_identity = None;
+    let mut chart: Option<usage::Chart> = None;
+    let mut scan_id = 0u64;
     loop {
         let now = core::now();
         if let Some(state) = &mut snapshot {
@@ -557,9 +586,20 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
             }
             None
         });
+        if let Some(view) = &mut chart {
+            if let Some(p) = snapshot.as_ref().and_then(|s| s.profiles.get(selected))
+                && let Some(root) = &root
+            {
+                view.refresh(root, p, now);
+            } else {
+                chart = None;
+            }
+        }
         let mut page_size = 1;
         terminal.draw(|frame| {
-            if accounts.is_empty() {
+            if let Some(view) = &chart {
+                view.draw(frame, accounts[selected].openai_display_name, now);
+            } else if accounts.is_empty() {
                 let mut lines = vec![Line::raw(match (&connection_error, &snapshot) {
                     (Some(_), _) => "Background process unavailable",
                     (_, Some(_)) => "No saved accounts",
@@ -592,14 +632,15 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
 
         let first = selected / page_size * page_size;
         let last = (first + page_size).min(accounts.len()).saturating_sub(1);
-        let ticking = snapshot.as_ref().is_some_and(|state| {
-            state.profiles.iter().any(|p| {
-                p.checked_at.is_some()
-                    || p.usage.limit_reset_at.is_some()
-                    || p.usage.session.reset.is_some()
-                    || p.usage.weekly.reset.is_some()
-            })
-        });
+        let ticking = chart.is_some()
+            || snapshot.as_ref().is_some_and(|state| {
+                state.profiles.iter().any(|p| {
+                    p.checked_at.is_some()
+                        || p.usage.limit_reset_at.is_some()
+                        || p.usage.session.reset.is_some()
+                        || p.usage.weekly.reset.is_some()
+                })
+            });
         loop {
             let update = if ticking {
                 match receiver.recv_timeout(Duration::from_secs(1)) {
@@ -629,6 +670,18 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                     break;
                 }
                 Update::InputError(error) => return Err(error.into()),
+                Update::Progress(note) => {
+                    action_note = Some(note);
+                    break;
+                }
+                Update::Sessions(id, rows, skipped) => {
+                    if id == scan_id
+                        && let Some(view) = &mut chart
+                    {
+                        view.loaded(rows, skipped);
+                    }
+                    break;
+                }
                 Update::AccountAction(result) => {
                     action_running = false;
                     action_note = Some(match result {
@@ -639,6 +692,22 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                 }
                 Update::Input(Event::Resize(..)) => break,
                 Update::Input(Event::Key(key)) if key.kind != KeyEventKind::Release => {
+                    if let Some(view) = &mut chart {
+                        match key.code {
+                            KeyCode::Esc | KeyCode::F(8) => chart = None,
+                            KeyCode::Char('c' | 'C')
+                                if key.modifiers.contains(KeyModifiers::CONTROL) =>
+                            {
+                                return Ok(());
+                            }
+                            KeyCode::Up if !view.local => selected = selected.saturating_sub(1),
+                            KeyCode::Down if !view.local => {
+                                selected = (selected + 1).min(accounts.len().saturating_sub(1))
+                            }
+                            code => view.key(code, &mut scan_id, &updates),
+                        }
+                        break;
+                    }
                     if let Some(ids) = delete_target.take() {
                         match key.code {
                             KeyCode::Enter => {
@@ -676,6 +745,11 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                         break;
                     }
                     let next = match key.code {
+                        KeyCode::F(8) if root.is_some() && !accounts.is_empty() => {
+                            scan_id += 1;
+                            chart = Some(usage::Chart::default());
+                            break;
+                        }
                         KeyCode::Esc => return Ok(()),
                         KeyCode::Char('c' | 'C')
                             if key.modifiers.contains(KeyModifiers::CONTROL) =>
@@ -845,18 +919,7 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                                         .build()
                                         .map_err(Into::into)
                                         .map(|runtime| {
-                                            let mut success = 0;
-                                            for id in &ids {
-                                                if runtime
-                                                    .block_on(crate::gateway::read_profile_quota(
-                                                        &root, *id,
-                                                    ))
-                                                    .is_ok()
-                                                {
-                                                    success += 1;
-                                                }
-                                            }
-                                            format!("Quotas updated: {success}/{}", ids.len())
+                                            runtime.block_on(refresh_all(&root, &ids, &updates))
                                         });
                                     let _ = updates.send(Update::AccountAction(result));
                                 });
@@ -944,14 +1007,14 @@ fn draw_accounts(
     let area = frame.area();
     let width = usize::from(area.width);
     let basic = Paragraph::new(if live {
-        "↑↓ select    F2 add    F3/Del delete    F4/Enter activate    F5 quota    F7 warm    Shift+key: all    Esc exit"
+        "↑↓ select   F2 add   F3/Del delete   F4/Enter activate   F5 quota   F7 warm   F8 usage   Shift+key: all   Esc exit"
     } else {
         "↑↓ select    Esc/Ctrl+C exit"
     })
     .style(Style::new().fg(MUTED))
     .wrap(Wrap { trim: true });
     let paged = Paragraph::new(if live {
-        "↑↓ select    ←→ pages    F2 add    F3/Del delete    F4/Enter activate    F5 quota    F7 warm    Shift+key: all    Esc exit"
+        "↑↓ select   ←→ pages   F2 add   F3/Del delete   F4/Enter activate   F5 quota   F7 warm   F8 usage   Shift+key: all   Esc exit"
     } else {
         "↑↓ select    ←→ pages    Esc/Ctrl+C exit"
     })

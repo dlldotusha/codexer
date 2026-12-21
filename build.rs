@@ -18,16 +18,16 @@ fn build_id() -> String {
                 .then(|| String::from_utf8_lossy(&result.stdout).trim().to_owned())
         };
         for name in ["HEAD", "packed-refs"] {
-            if let Some(path) = git(&["rev-parse", "--git-path", name]) {
-                if root.join(&path).exists() {
-                    println!("cargo:rerun-if-changed={path}");
-                }
-            }
-        }
-        if let Some(reference) = git(&["symbolic-ref", "-q", "HEAD"]) {
-            if let Some(path) = git(&["rev-parse", "--git-path", &reference]) {
+            if let Some(path) = git(&["rev-parse", "--git-path", name])
+                && root.join(&path).exists()
+            {
                 println!("cargo:rerun-if-changed={path}");
             }
+        }
+        if let Some(reference) = git(&["symbolic-ref", "-q", "HEAD"])
+            && let Some(path) = git(&["rev-parse", "--git-path", &reference])
+        {
+            println!("cargo:rerun-if-changed={path}");
         }
         git(&["rev-parse", "HEAD"])
     } else {

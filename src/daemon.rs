@@ -23,7 +23,7 @@ use uuid::Uuid;
 
 const IO_TIMEOUT: Duration = Duration::from_secs(3);
 const MAX_PACKET: u64 = 512 * 1024;
-const PROTOCOL: u8 = 20;
+const PROTOCOL: u8 = 21;
 pub(crate) const DUPLICATE_ACCOUNT: &str = "This account has already been added";
 
 fn ensure_unique_owner(root: &Path, state: &State, id: Uuid, include_archived: bool) -> Result<()> {
@@ -296,6 +296,7 @@ pub enum CommandRequest {
     Limited(Uuid, String, Option<u64>),
     Quota(Uuid, Usage, u64, String),
     AccountQuota(Uuid, Usage, u64, String),
+    Tokens(Uuid, crate::history::Tokens, u64, String),
     Shutdown,
 }
 
@@ -776,6 +777,7 @@ impl Daemon {
 
     fn commit(&mut self, state: State) -> Result<()> {
         core::write_json(&self.state_path, &state)?;
+        crate::history::record_changes(&self.root, &self.state, &state);
         self.state = state;
         let snapshot = self.state.snapshot();
         self.subscribers
@@ -930,6 +932,7 @@ impl Daemon {
                 self.due.remove(&id);
                 self.scans.remove(&id);
                 self.sync_watches();
+                crate::history::forget(&self.root, id);
                 if moved {
                     fs::remove_dir_all(&staged).map_err(|error| {
                         format!(
@@ -1039,6 +1042,13 @@ impl Daemon {
                 {
                     self.commit(state)?;
                 }
+                return Ok(json!("ok"));
+            }
+            CommandRequest::Tokens(id, tokens, at, identity) => {
+                if !profile_matches_login(&state, &self.root, id, &identity) {
+                    return Ok(json!("stale"));
+                }
+                crate::history::record_tokens(&self.root, id, &identity, tokens, at)?;
                 return Ok(json!("ok"));
             }
             CommandRequest::AccountQuota(id, mut usage, at, identity) => {

@@ -618,6 +618,7 @@ async fn forward(
                         .and_then(|_| chunk.as_ref().ok())
                         .and_then(|bytes| observer.read(bytes));
                     let observation = usage.zip(identity.clone());
+                    observer.report_tokens(&server, profile_id, identity.as_deref());
                     let server = server.clone();
                     async move {
                         if let Some((usage, identity)) = observation {
@@ -665,9 +666,22 @@ struct StreamQuota {
     frame: Vec<u8>,
     discard_frame: bool,
     line_has_data: bool,
+    tokens: Option<crate::history::Tokens>,
+    recorded: bool,
 }
 
 impl StreamQuota {
+    fn report_tokens(&mut self, server: &Context, id: Uuid, identity: Option<&str>) {
+        if let Some((tokens, login)) = self.tokens.take().zip(identity) {
+            let root = server.root.clone();
+            let event = CommandRequest::Tokens(id, tokens, core::now(), login.to_owned());
+            // History must never hold up delivery of the final response.
+            tokio::spawn(async move {
+                report(&root, event).await;
+            });
+        }
+    }
+
     fn read(&mut self, bytes: &[u8]) -> Option<Usage> {
         let mut latest = Usage::default();
         for line in bytes.split_inclusive(|byte| *byte == b'\n') {
@@ -691,6 +705,18 @@ impl StreamQuota {
                         if update.weekly.remaining.is_some() {
                             latest.weekly = update.weekly;
                         }
+                    }
+                    if !self.recorded
+                        && !self.discard_frame
+                        && self.frame.windows(7).any(|s| s == b"\"usage\"")
+                        && let Some(v) = sse_json(&self.frame)
+                        && matches!(
+                            v["type"].as_str(),
+                            Some("response.completed" | "response.incomplete")
+                        )
+                    {
+                        self.tokens = crate::history::Tokens::parse(&v["response"]["usage"]);
+                        self.recorded = self.tokens.is_some();
                     }
                     self.frame.clear();
                     self.discard_frame = false;
@@ -1064,6 +1090,9 @@ fn replayable_stream(
                         CommandRequest::Quota(profile.id, usage, core::now(), identity),
                     )
                     .await;
+                }
+                if observer.tokens.is_some() {
+                    observer.report_tokens(&context, profile.id, token.fingerprint().as_deref());
                 }
                 if stream_usage_limit(&frame) {
                     let metadata = stream_limit_metadata(&frame);

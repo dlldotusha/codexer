@@ -245,7 +245,7 @@ fn dated_dirs(path: &Path) -> Vec<PathBuf> {
     paths
 }
 
-fn recent_rollouts(home: &Path) -> Vec<PathBuf> {
+pub(crate) fn recent_rollouts(home: &Path) -> Vec<PathBuf> {
     let mut files = Vec::new();
     for year in dated_dirs(&home.join("sessions")) {
         for month in dated_dirs(&year) {

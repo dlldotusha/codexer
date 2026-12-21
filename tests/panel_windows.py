@@ -82,6 +82,16 @@ with tempfile.TemporaryDirectory(prefix="codexer-panel-") as temp:
         wait_text("Quota updated")
         wait_text("13%")
         assert entries()[0]["usage"]["weekly"]["remaining"] == 30
+        panel.write("\x1b[19~")
+        wait_text("Last observed usage   5 h 87%   7 d 70%")
+        panel.write("7")
+        wait_text("7 days")
+        panel.write("\t")
+        wait_text("Local Codex sessions")
+        panel.write("c")
+        wait_text("excl. cache")
+        panel.write("\x1b")
+        wait_text("F8 usage")
         (auth_file.parent / "fixture-no-weekly").touch()
         panel.write("\x1b[15~")
         deadline = time.monotonic() + 10

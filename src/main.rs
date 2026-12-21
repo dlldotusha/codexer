@@ -3,6 +3,7 @@ mod codex;
 mod core;
 mod daemon;
 mod gateway;
+mod history;
 mod local;
 mod status_relay;
 mod turn_guard;
