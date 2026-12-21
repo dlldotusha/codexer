@@ -269,7 +269,11 @@ async fn handle_pin(context: &Context, session: Uuid, tail: &[&str], request: Re
     if method == Method::GET && tail.is_empty() {
         let pin = context.pool.lock().await.pins.get(&session).cloned();
         if let Some(pin) = pin {
-            let mut pin = pin.lock().await;
+            // A response can hold the account lock until its first event.
+            // Let the heartbeat retry without waiting for the upstream server.
+            let Ok(mut pin) = pin.try_lock() else {
+                return StatusCode::NO_CONTENT.into_response();
+            };
             if pin.expires > tokio::time::Instant::now() {
                 pin.expires = tokio::time::Instant::now() + Duration::from_secs(6 * 3600);
                 return axum::Json(

@@ -24,6 +24,8 @@ use uuid::Uuid;
 
 const MAX_RPC_BYTES: usize = 32 * 1024 * 1024;
 const MAX_PENDING: usize = 32;
+const HEARTBEAT: std::time::Duration = std::time::Duration::from_secs(30 * 60);
+const HEARTBEAT_RETRY: std::time::Duration = std::time::Duration::from_secs(15);
 const TOKEN_ENV: &str = "CODEXER_STATUS_RELAY_TOKEN";
 const NO_SELECTION: &str = "Select a saved account in the codexer panel";
 
@@ -208,8 +210,10 @@ async fn bridge(relay: Relay, socket: WebSocket) -> Result<()> {
     let mut snapshot_known = false;
     let mut deferred = VecDeque::<Value>::new();
     let mut failure: Option<String> = None;
-    let mut pin_heartbeat = tokio::time::interval(std::time::Duration::from_secs(30 * 60));
-    pin_heartbeat.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    // Keep the request alive across select iterations without blocking either
+    // side of the bridge. A failed keepalive must never kill the app server.
+    let mut pin_heartbeat = Box::pin(tokio::time::sleep(HEARTBEAT));
+    let mut heartbeat_request = None;
     loop {
         if guard.is_uncertain()
             && desired.is_some()
@@ -299,9 +303,20 @@ async fn bridge(relay: Relay, socket: WebSocket) -> Result<()> {
             }
         }
         tokio::select! {
-            _ = pin_heartbeat.tick(), if applied.is_some() => {
-                let response = pin_client.get(&pin_base).bearer_auth(&relay.model_key).send().await?;
-                if !response.status().is_success() { return Err("Account pinning is unavailable".into()); }
+            _ = &mut pin_heartbeat, if applied.is_some() && heartbeat_request.is_none() => {
+                heartbeat_request = Some(Box::pin(pin_client.get(&pin_base)
+                    .bearer_auth(&relay.model_key).send()));
+            }
+            result = async { heartbeat_request.as_mut().expect("heartbeat is pending").await },
+                if heartbeat_request.is_some() => {
+                heartbeat_request = None;
+                let delay = match result {
+                    Ok(response) if response.status() == StatusCode::OK => HEARTBEAT,
+                    // The gateway still enforces the pin and its expiry for
+                    // every model request. Do not select or replay an account.
+                    _ => HEARTBEAT_RETRY,
+                };
+                pin_heartbeat.as_mut().reset(tokio::time::Instant::now() + delay);
             }
             _ = async { tokio::time::sleep_until(login_deadline.expect("deadline guarded")).await }, if login_deadline.is_some() => {
                 return Err("Codex did not confirm the account switch in time".into());

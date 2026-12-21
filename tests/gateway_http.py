@@ -9,6 +9,7 @@ import shlex
 import sys
 import tempfile
 import threading
+from concurrent.futures import ThreadPoolExecutor
 import time
 import urllib.error
 import urllib.request
@@ -18,6 +19,8 @@ from loopback import ThreadingHTTPServer
 
 binary = Path(sys.argv[1]).resolve(strict=True)
 events = []
+slow_started = threading.Event()
+slow_release = threading.Event()
 
 
 class Upstream(BaseHTTPRequestHandler):
@@ -32,6 +35,9 @@ class Upstream(BaseHTTPRequestHandler):
     def do_POST(self):
         data = self.rfile.read(int(self.headers.get("content-length", "0")))
         events.append((self.path, self.headers.get("Authorization"), data))
+        if data == b'{"input":"slow"}':
+            slow_started.set()
+            assert slow_release.wait(20)
         if data == b'{"input":"ambiguous-disconnect"}':
             self.connection.shutdown(socket.SHUT_RDWR)
             self.connection.close()
@@ -147,6 +153,31 @@ try:
             state["profiles"][0]["archived"] = False
             state_path.write_text(json.dumps(state))
             print("PASS: loopback authentication, explicit quota failover, streaming and account affinity.")
+
+            # A heartbeat must complete while a model request is still waiting
+            # for response headers, without changing the account for that turn.
+            base = f"http://127.0.0.1:{port}/relay/{uuid.uuid4()}"
+            def relay(path, data=None, timeout=15):
+                req = urllib.request.Request(base + path, data=data, headers={
+                    "Authorization": "Bearer " + secret, "Content-Type": "application/json",
+                    "thread-id": str(uuid.uuid4()),
+                })
+                with urllib.request.urlopen(req, timeout=timeout) as response:
+                    return response.read()
+
+            pin = {"profile": profiles[1]["id"], "generation": 1}
+            relay("/pin", json.dumps(pin).encode())
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                waiting = pool.submit(relay, "/v1/responses", b'{"input":"slow"}')
+                try:
+                    assert slow_started.wait(3)
+                    assert relay("/pin", timeout=2) == b""
+                    assert not waiting.done()
+                finally:
+                    slow_release.set()
+                assert b"response.completed" in waiting.result(timeout=5)
+            assert json.loads(relay("/pin")) == pin
+            print("PASS: heartbeat succeeds during a slow request and preserves the pinned account.")
 
             process.terminate()
             process.wait(timeout=5)
