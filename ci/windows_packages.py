@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 HOME = "https://github.com/dlldotusha/codexer"
-IDENTIFIER = "B2BAISaaSLLC.codexer"
+IDENTIFIER = "dlldotusha.codexer"
 SUMMARY = "Manage Codex CLI accounts and quotas in the terminal."
 # Release filename -> PE machine, WinGet architecture, Scoop architecture.
 TARGETS = {
@@ -19,7 +19,7 @@ TARGETS = {
 
 
 def _winget(path, version, builds):
-    root = path / "manifests/b/B2BAISaaSLLC/codexer" / version
+    root = path / "manifests/d/dlldotusha/codexer" / version
     root.mkdir(exist_ok=True, parents=True)
     schema = "1.10.0"
 
@@ -33,7 +33,7 @@ def _winget(path, version, builds):
 
     write("version", "", "DefaultLocale: en-US")
     write("defaultLocale", ".locale.en-US", f"""PackageLocale: en-US
-Publisher: B2B AI SaaS LLC
+Publisher: dlldotusha
 PackageName: codexer
 PackageUrl: {HOME}
 License: AGPL-3.0-only
@@ -106,7 +106,7 @@ def _chocolatey(path, version, builds):
         add("codexer.nuspec", f"""<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
   <metadata>
     <id>codexer</id><version>{version}</version><title>codexer</title>
-    <authors>B2B AI SaaS LLC</authors>
+    <authors>dlldotusha</authors>
     <projectUrl>{HOME}</projectUrl><packageSourceUrl>{HOME}</packageSourceUrl>
     <licenseUrl>https://www.gnu.org/licenses/agpl-3.0.html</licenseUrl>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>

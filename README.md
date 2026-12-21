@@ -102,6 +102,5 @@ To start the monitor at sign-in on Windows, configure Task Scheduler to run the 
 
 <div align="center">
   <img src="assets/codexer-logo.svg" width="72" alt="codexer">
-  <p>Copyright © 2026 B2B AI SaaS LLC</p>
   <p><a href="LICENSE">GNU AGPLv3</a>, <a href="#quick-start">Back to quick start</a></p>
 </div>

@@ -32,7 +32,7 @@ Each saved account occupies one row. The two **Reset** columns show the time lef
 - On opening, the cursor points to the active account if available, otherwise to the first row. The `>` marker tracks the cursor. Moving it leaves the active account unchanged until you confirm a selection.
 - Background colors span the entire row. Active rows use bold gold, ready rows use green at normal intensity and limited rows use dim red. Percentages change color with the amount remaining. Names, timers, headings and hints use neutral grays.
 - A single list expands into pages when it exceeds the terminal height. The panel then shows the current page, total pages and account count. Blank rows on the last page keep the details and footer in place. Resizing preserves the selected account.
-- Blank lines separate the shortcut hints and the footer. The footer reads `dlldotusha/codexer by B2B AI SaaS LLC, AGPLv3.` in regular, muted gray text.
+- Blank lines separate the shortcut hints and the footer. The footer reads `dlldotusha/codexer, AGPLv3.` in regular, muted gray text.
 
 ### Keyboard controls
 

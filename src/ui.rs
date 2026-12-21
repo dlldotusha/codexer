@@ -1003,7 +1003,7 @@ fn draw_accounts(
     note: Option<&str>,
     login_notice: Option<&str>,
 ) -> usize {
-    const SIGNATURE: &str = "dlldotusha/codexer by B2B AI SaaS LLC, AGPLv3.";
+    const SIGNATURE: &str = "dlldotusha/codexer, AGPLv3.";
     let area = frame.area();
     let width = usize::from(area.width);
     let basic = Paragraph::new(if live {

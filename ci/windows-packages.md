@@ -9,7 +9,7 @@ The script checks the PE architecture and computes a SHA-256 digest for each ava
 Run these commands in PowerShell from the package output directory. Replace `0.0.0` with the version you built. Both commands inspect the results without installing codexer.
 
 ```powershell
-winget validate --manifest .\winget\manifests\b\B2BAISaaSLLC\codexer\0.0.0
+winget validate --manifest .\winget\manifests\d\dlldotusha\codexer\0.0.0
 choco search codexer --source="$(Resolve-Path .\chocolatey)" --exact
 ```
 
@@ -25,7 +25,7 @@ choco install codexer --source="$(Resolve-Path .\chocolatey)"
 
 ```powershell
 scoop install .\scoop\codexer.json
-winget install --manifest .\winget\manifests\b\B2BAISaaSLLC\codexer\0.0.0
+winget install --manifest .\winget\manifests\d\dlldotusha\codexer\0.0.0
 ```
 
 To support installation by package name, publish the manifest or package to the corresponding catalog.

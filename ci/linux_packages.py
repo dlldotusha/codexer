@@ -107,7 +107,7 @@ def generate(dist: Path, out: Path, version: str, base_url: str):
                 "arch": TARGETS[cpu][0], "platform": "linux",
                 "description": "Manage Codex CLI accounts and quotas in the terminal.",
                 "homepage": "https://github.com/dlldotusha/codexer",
-                "maintainer": "B2B AI SaaS LLC <B2BAISaaSLLC@users.noreply.github.com>",
+                "maintainer": "dlldotusha <120504611+dlldotusha@users.noreply.github.com>",
                 "license": "AGPL-3.0-only",
                 "contents": [
                     {"src": "codexer", "dst": "/usr/bin/codexer", "file_info": {"mode": 0o755}},
