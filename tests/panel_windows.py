@@ -111,8 +111,12 @@ with tempfile.TemporaryDirectory(prefix="codexer-panel-") as temp:
         selected = snapshot()
         assert selected["active"] == account["id"]
         assert selected["selection_generation"] == generation + 1
-        panel.write("\x1b[17~")
+        panel.write("\x1b[17~")  # F6 must leave the quota alone.
+        time.sleep(.6)
+        assert entries()[0]["usage"]["weekly"]["remaining"] is None
+        panel.write("\x1b[15;2~")
         wait_text("Quotas updated: 1/1")
+        assert entries()[0]["usage"]["weekly"]["remaining"] == 30
         panel.write("\x1bOQ")
         wait_text("This account has already been added")
         assert len(entries()) == 1
@@ -139,7 +143,7 @@ with tempfile.TemporaryDirectory(prefix="codexer-panel-") as temp:
         time.sleep(.25)
         assert len(entries()) == 2
         (auth_file.parent / "fixture-quota-error").touch()
-        panel.write("\x1b[17~")
+        panel.write("\x1b[15;2~")
         wait_text("Quotas updated: 1/2")
         (auth_file.parent / "fixture-quota-error").unlink()
         panel.write("\x1b[B")

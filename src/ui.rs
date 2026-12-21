@@ -897,11 +897,10 @@ fn run_panel(terminal: &mut DefaultTerminal, root: Option<PathBuf>) -> Result<()
                             }
                             break;
                         }
-                        KeyCode::F(5) | KeyCode::F(6)
+                        KeyCode::F(5)
                             if !action_running
                                 && key.kind == KeyEventKind::Press
-                                && (key.code == KeyCode::F(6)
-                                    || key.modifiers.contains(KeyModifiers::SHIFT)) =>
+                                && key.modifiers.contains(KeyModifiers::SHIFT) =>
                         {
                             if let Some((root, state)) = root.clone().zip(snapshot.as_ref()) {
                                 let ids: Vec<_> = state

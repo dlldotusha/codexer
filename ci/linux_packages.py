@@ -103,7 +103,7 @@ def generate(dist: Path, out: Path, version: str, base_url: str):
                         _check_static(data, cpu)
                     (work / name).write_bytes(data)
             config = {
-                "name": "codexer", "version": version, "release": "1",
+                "name": "codexer", "version": version, "release": "2",
                 "arch": TARGETS[cpu][0], "platform": "linux",
                 "description": "Manage Codex CLI accounts and quotas in the terminal.",
                 "homepage": "https://github.com/dlldotusha/codexer",

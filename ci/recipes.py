@@ -69,6 +69,7 @@ class Codexer < Formula
   desc "{SUMMARY}"
   homepage "{HOME}"
   version "{version}"
+  revision 1
   license "AGPL-3.0-only"
 
 {sections}
@@ -170,7 +171,7 @@ def _linux(root, version, assets, dist):
         arch, keyword, snap, void = ARCH[cpu]
         arch = "armv7h" if cpu == "armv7" else arch
         names.append(arch)
-        filename = f"codexer-{version}-{cpu}.tar.gz"
+        filename = f"codexer-{version}-{digest[:12]}-{cpu}.tar.gz"
         data = (dist / url.rsplit("/", 1)[1]).read_bytes()
         checksums.append(f"DIST {filename} {len(data)} BLAKE2B {hashlib.blake2b(data).hexdigest()} "
                          f"SHA512 {hashlib.sha512(data).hexdigest()}")
@@ -184,7 +185,7 @@ def _linux(root, version, assets, dist):
     write(root / "aur/PKGBUILD", f'''
 pkgname=codexer-bin
 pkgver={version}
-pkgrel=1
+pkgrel=2
 pkgdesc='{SUMMARY}'
 url='{HOME}'
 license=('AGPL-3.0-only')
@@ -201,7 +202,7 @@ package() {{
 ''')
     distfiles = "\n".join(uris)
     write(root / "gentoo/app-misc/codexer-bin/Manifest", "\n".join(sorted(checksums)))
-    write(root / f"gentoo/app-misc/codexer-bin/codexer-bin-{version}.ebuild", f'''
+    write(root / f"gentoo/app-misc/codexer-bin/codexer-bin-{version}-r1.ebuild", f'''
 EAPI=8
 DESCRIPTION="{SUMMARY}"
 HOMEPAGE="{HOME}"
@@ -224,7 +225,7 @@ src_install() {{
         write(root / "solus/package.yml", f'''
 name       : codexer
 version    : "{version}"
-release    : 1
+release    : 2
 source     :
     - {url} : {digest}
 homepage   : {HOME}
@@ -266,7 +267,7 @@ def pack(dist: Path, out: Path, snap: bool, xbps: bool):
             if xbps:
                 tool = shutil.which("xbps-create") or "xbps-create.static"
                 for arch in row["void"]:
-                    subprocess.run([tool, "-A", arch, "-n", f"codexer-{version}_1",
+                    subprocess.run([tool, "-A", arch, "-n", f"codexer-{version}_2",
                                     "-s", SUMMARY, "-H", HOME, "-l", "AGPL-3.0-only",
                                     str(stage)], check=True, cwd=out)
             if snap and row["snap"]:

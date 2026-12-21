@@ -39,6 +39,9 @@ jobs:
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           printf '%s\n' "$VERSION" > bsd-version.txt
           printf 'v0#%.7s\n' "$GITHUB_SHA" > bsd-build-id.txt
+      - name: Refresh host package indexes for QEMU
+        if: matrix.cpu != 'amd64'
+        run: sudo apt-get -o Acquire::Retries=3 update -qq
       - name: FreeBSD build and pkg
         if: matrix.os == 'freebsd'
         uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1

@@ -44,7 +44,7 @@ Each saved account occupies one row. The two **Reset** columns show the time lef
 | F3 / Delete | Ask before deleting the selected account and its local files |
 | F4 / Enter | Activate the selected account |
 | F5 | Refresh the selected account's quota |
-| Shift+F5 / F6 | Refresh quotas for all signed-in accounts in the panel |
+| Shift+F5 | Refresh quotas for all signed-in accounts in the panel |
 | F7 | Send a short warm-up request and refresh the quota. This consumes quota. |
 | Shift+F7 | Warm up all signed-in accounts in the panel |
 | Shift+F3 / Shift+Delete | Ask before deleting all accounts in the panel |

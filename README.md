@@ -42,7 +42,7 @@ The panel shows the remaining five-hour and weekly quotas, the time until each r
 | F3 / Delete | Confirm removal of the selected account and its local files |
 | F4 / Enter | Use the selected account for upcoming turns |
 | F5 | Refresh the selected account's quota |
-| Shift+F5 / F6 | Refresh all accounts |
+| Shift+F5 | Refresh all accounts |
 | F7 / Shift+F7 | Warm up the selected account or all accounts |
 | F8 | Inspect token usage and quota history |
 | Esc | Cancel a pending deletion or close the panel |
